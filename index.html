@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Học cờ tướng</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#c8102e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cờ tướng">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#1b1b1b,#f1ece4);--mute:light-dark(#5d5d5d,#b9b2a7);--line:light-dark(#e3ded6,#2e2b27);--card:light-dark(#f6f3ee,#1d1b19);--red:#c8102e;--redbg:light-dark(#fbe9ec,#3a1218);--ok:light-dark(#1f7a3a,#6fd08f);--okbg:light-dark(#e6f4ea,#14301d);--wood:#e2b873;--wood2:#d4a359;--grid:#4a3313}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button.pri{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+header{background:var(--red);color:#fff;padding-top:env(safe-area-inset-top)}
+.top{max-width:1240px;margin:0 auto;padding:12px 16px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.top h1{margin:0;font-size:24px;line-height:1.1;font-weight:800;flex:1}
+#sync{font-size:13px;background:rgba(255,255,255,.18);padding:4px 10px;border-radius:99px;white-space:nowrap}
+nav{max-width:1240px;margin:0 auto;padding:8px 16px 0;display:flex;gap:4px;overflow-x:auto}
+nav button{flex:none;background:transparent;border:0;color:#fff;border-radius:10px 10px 0 0;opacity:.85;white-space:nowrap}
+nav button[aria-current=true]{background:var(--bg);color:var(--ink);opacity:1;font-weight:600}
+main{max-width:1240px;margin:0 auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.boardbox{max-width:620px;width:100%;margin:0 auto}
+svg.board{width:100%;height:auto;display:block;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.panel h2{font-size:32px;line-height:1.05;margin:0 0 8px}
+.panel h3{font-size:20px;margin:16px 0 6px}
+.mute{color:var(--mute);font-size:14px}
+.msg{padding:12px 14px;border-radius:10px;margin:12px 0;background:var(--card);border-left:5px solid var(--line)}
+.msg.bad{background:var(--redbg);border-left-color:var(--red)}
+.msg.good{background:var(--okbg);border-left-color:var(--ok)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.opts{display:grid;gap:8px;margin:12px 0}
+.opts button{text-align:left}
+.opts button.right{border-color:var(--ok);background:var(--okbg)}
+.opts button.wrong{border-color:var(--red);background:var(--redbg)}
+.chlist{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.ch{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--card);text-align:left;display:block;width:100%}
+.ch b{display:block;font-size:18px}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:var(--red)}
+.moves{max-height:220px;overflow:auto;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card)}
+.moves ol{margin:0;padding-left:28px}
+.hist{width:100%;border-collapse:collapse;font-size:15px}.hist td,.hist th{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;background:var(--card);border:1px solid var(--line)}
+.lead{font-size:17px}
+.steps{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}.steps i{width:14px;height:6px;border-radius:4px;background:var(--line)}.steps i.d{background:var(--red)}.steps i.c{background:var(--ink)}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+.dlg>div{background:var(--bg);color:var(--ink);border-radius:16px;padding:20px;max-width:420px;width:100%}
+.guide ol{padding-left:22px}.guide li{margin:6px 0}
+@media(max-width:600px){.panel h2{font-size:26px}main{padding:12px}}
+@media (prefers-reduced-motion:no-preference){.pc{transition:transform .18s}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>Học cờ tướng</h1><span id="sync">Đang mở…</span></div>
+  <nav id="nav"></nav>
+</header>
+<main id="main"><p>Đang tải ứng dụng…</p></main>
+<div id="dlg"></div>
+<script src="engine.js"></script>
+<script src="data.js"></script>
+<script src="content.js"></script>
+<script>
+{
+const X = window.XQ, D = window.XQDATA, CH = window.XQCH;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const I = (c, r) => X.idx(c, r);
+const posOf = p => p === 'START' ? X.START : (p || '');
+const HAN = { r: { K: '帥', A: '仕', E: '相', R: '俥', H: '傌', C: '炮', P: '兵' }, b: { K: '將', A: '士', E: '象', R: '車', H: '馬', C: '砲', P: '卒' } };
+const VN = { K: 'Tướng', A: 'Sĩ', E: 'Tượng', R: 'Xe', H: 'Mã', C: 'Pháo', P: 'Tốt' };
+const SIDE = { r: 'Đỏ', b: 'Đen' };
+const LEVELS = [
+  { n: 1, name: 'Rất dễ', how: 'Máy đi ngẫu nhiên, thấy quân ăn được thì ăn một nửa số lần.', need: 2 },
+  { n: 2, name: 'Dễ', how: 'Máy luôn ăn quân giá trị cao nhất, không nhìn trước nước sau.', need: 2 },
+  { n: 3, name: 'Trung bình', how: 'Máy nhìn trước 2 nước, thỉnh thoảng chọn nước tốt thứ hai.', need: 3 },
+  { n: 4, name: 'Khá', how: 'Máy nhìn trước 4 nước và tính cả thế quân (nghĩ 1 đến 2 giây).', need: 3 },
+  { n: 5, name: 'Khó', how: 'Máy nghĩ tới khoảng 4 giây mỗi nước, nhìn trước 4 nước trở lên (tới 6 nước nếu kịp).', need: 0 }
+];
+const REASON = { palace: 'Ra ngoài cung', dir: 'Sai cách đi của quân', eye: 'Mắt Tượng bị chặn', river: 'Tượng qua sông', leg: 'Chân Mã bị cản', block: 'Bị quân chắn đường', screen: 'Pháo không có đúng 1 ngòi', sideways: 'Tốt chưa qua sông mà đi ngang', back: 'Tốt đi lùi', face: 'Hai Tướng đối mặt', self: 'Để Tướng mình bị ăn', check: 'Đang bị chiếu mà chưa thoát' };
+const END = { mate: 'chiếu bí', stalemate: 'hết nước đi', perpetual: 'chiếu mãi', repetition: 'lặp lại thế cờ 3 lần', sixty: '60 hồi không ai ăn quân', resign: 'xin thua', draw: 'hai bên đồng ý hòa' };
+
+/* ---------------- Lưu trữ và đồng bộ ---------------- */
+const LS = { get(k) { try { return JSON.parse(localStorage.getItem('xq.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('xq.' + k, JSON.stringify(v)); } catch (e) {} } };
+const blankProg = () => ({ v: 2, done: {}, quiz: {}, at: {}, level: 1, wins: {}, puzzles: {}, labels: 'han', unlockAll: false, updated: 0 });
+const S = { prog: Object.assign(blankProg(), LS.get('prog') || {}), cur: LS.get('cur') || { v: 1, game: null, updated: 0 }, games: LS.get('games') || [], db: null, base: null, sync: 'local' };
+const writers = {};
+// Bản 2: mặc định chữ Hán trên quân (người dùng yêu cầu 2026-12-15)
+function migrate(p) { if ((p.v || 1) < 2) { p.labels = 'han'; p.v = 2; return true; } return false; }
+const MIG0 = migrate(S.prog);
+function setSync(s) { S.sync = s; $('#sync').textContent = 'Lưu trên máy này'; }
+function queueWrite(name, data) {
+  if (!S.db) return;
+  const w = writers[name] || (writers[name] = { busy: false, next: null });
+  w.next = data; if (w.busy) return; pump(name);
+}
+async function pump(name) {
+  const w = writers[name]; if (!w.next) return; const data = w.next; w.next = null; w.busy = true; setSync('saving');
+  try { await S.db.doc(S.base + '/' + name).set(data); setSync('synced'); }
+  catch (e) { if (e && e.code === 'unavailable') { w.next = w.next || data; setSync('offline'); setTimeout(() => { w.busy = false; pump(name); }, 2000 + Math.random() * 2000); return; } setSync('offline'); }
+  w.busy = false; if (w.next) pump(name);
+}
+function devLabel() {
+  const u = navigator.userAgent || '', os = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac OS X|Macintosh/.test(u) ? 'Mac' : 'Máy khác';
+  const app = /Claude/i.test(u) ? 'Claude app' : /Electron/.test(u) ? 'Claude app' : /CriOS/.test(u) ? 'Chrome' : /EdgiOS|Edg\//.test(u) ? 'Edge' : /FxiOS|Firefox/.test(u) ? 'Firefox' : /Chrome\//.test(u) ? 'Chrome' : /Safari/.test(u) ? (/iPhone|iPad/.test(u) && !/Version\//.test(u) ? 'ứng dụng (khung web)' : 'Safari') : 'trình duyệt';
+  return os + ' · ' + app;
+}
+const DEV = devLabel();
+function saveProg() { S.prog.dev = DEV; S.prog.updated = Date.now(); LS.set('prog', S.prog); queueWrite('progress', S.prog); }
+function saveCur() { S.cur.dev = DEV; S.cur.updated = Date.now(); LS.set('cur', S.cur); queueWrite('current', S.cur); }
+function saveGameRecord(rec) {
+  S.games.unshift(rec); S.games = S.games.slice(0, 200); LS.set('games', S.games);
+  if (S.db) S.db.doc(S.base + '/' + rec.id).set(rec).catch(() => setSync('offline'));
+}
+/* Bản offline: không kết nối mạng, mọi dữ liệu nằm trong bộ nhớ của máy này. */
+function keepStorage() { try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {} }
+function backupData() { return { app: 'hoc-co-tuong', v: 1, at: Date.now(), dev: DEV, prog: S.prog, cur: S.cur, games: S.games }; }
+function backupName() { const d = new Date(), p = n => String(n).padStart(2, '0'); return `co-tuong-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`; }
+async function exportBackup() {
+  const text = JSON.stringify(backupData()), name = backupName();
+  try {
+    const file = new File([text], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return 'shared'; }
+  } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); return 'download';
+}
+function checkBackup(d) {
+  if (!d || d.app !== 'hoc-co-tuong' || typeof d.prog !== 'object' || !d.prog) throw new Error('Tệp này không phải bản sao lưu của ứng dụng Học cờ tướng.');
+  return d;
+}
+function applyBackup(d) {
+  S.prog = Object.assign(blankProg(), d.prog); migrate(S.prog); LS.set('prog', S.prog);
+  S.cur = d.cur && typeof d.cur === 'object' ? d.cur : { v: 1, game: null, updated: 0 }; LS.set('cur', S.cur);
+  const map = new Map(S.games.map(g => [g.id, g])); (Array.isArray(d.games) ? d.games : []).forEach(g => { if (g && g.id) map.set(g.id, g); });
+  S.games = [...map.values()].sort((a, b) => b.ts - a.ts).slice(0, 200); LS.set('games', S.games);
+  G = gameFromCur(); S.view = null;
+}
+function importText(text) {
+  let d; try { d = checkBackup(JSON.parse(text)); } catch (e) { dialog(`<p>${esc(e instanceof SyntaxError ? 'Không đọc được tệp: nội dung không đúng dạng sao lưu.' : e.message)}</p>`, [{ t: 'Đóng', pri: 1 }]); return; }
+  const n = Object.keys(d.prog.done || {}).length, when = d.at ? new Date(d.at).toLocaleString('vi-VN') : 'không rõ';
+  dialog(`<p>Nạp bản sao lưu lưu lúc <b>${esc(when)}</b>${d.dev ? ' từ <b>' + esc(d.dev) + '</b>' : ''}?</p><p>Tiến độ học, cấp độ và ván đang chơi trên máy này sẽ được thay bằng bản sao lưu. Danh sách ván đã chơi được gộp lại.</p>`,
+    [{ t: 'Không' }, { t: 'Nạp', pri: 1, fn: () => { applyBackup(d); render(); dialog('<p>Đã nạp bản sao lưu.</p>', [{ t: 'Đóng', pri: 1 }]); } }]);
+}
+
+/* ---------------- Bàn cờ (SVG) ---------------- */
+const SP = 10, MX = 9, MY = 9;
+function px(c, flip) { return MX + ((flip ? 10 - c : c) - 1) * SP; }
+function py(r, flip) { return MY + ((flip ? r : 11 - r) - 1) * SP; }
+function boardSVG(o) {
+  const f = !!o.flip, W = MX * 2 + 8 * SP, H = MY * 2 + 9 * SP; let s = '';
+  s += `<rect x="0" y="0" width="${W}" height="${H}" rx="3" fill="var(--wood)"/>`;
+  s += `<rect x="${MX - 2}" y="${MY - 2}" width="${8 * SP + 4}" height="${9 * SP + 4}" fill="none" stroke="var(--grid)" stroke-width=".7"/>`;
+  if (o.zones && o.zones.includes('river')) s += `<rect x="${MX}" y="${MY + 4 * SP}" width="${8 * SP}" height="${SP}" fill="#6fa8dc" opacity=".45"/>`;
+  if (o.zones && o.zones.includes('palace')) { [[1, 3], [8, 10]].forEach(([a]) => { const y1 = Math.min(py(a, f), py(a + 2, f)); s += `<rect x="${px(4, f) - (f ? 2 * SP : 0)}" y="${y1}" width="${2 * SP}" height="${2 * SP}" fill="var(--red)" opacity=".22"/>`; }); }
+  for (let r = 1; r <= 10; r++) s += `<line x1="${MX}" y1="${py(r, f)}" x2="${MX + 8 * SP}" y2="${py(r, f)}" stroke="var(--grid)" stroke-width=".35"/>`;
+  for (let c = 1; c <= 9; c++) {
+    const x = MX + (c - 1) * SP;
+    if (c === 1 || c === 9) s += `<line x1="${x}" y1="${MY}" x2="${x}" y2="${MY + 9 * SP}" stroke="var(--grid)" stroke-width=".35"/>`;
+    else { s += `<line x1="${x}" y1="${MY}" x2="${x}" y2="${MY + 4 * SP}" stroke="var(--grid)" stroke-width=".35"/><line x1="${x}" y1="${MY + 5 * SP}" x2="${x}" y2="${MY + 9 * SP}" stroke="var(--grid)" stroke-width=".35"/>`; }
+  }
+  [[1, 3], [8, 10]].forEach(([a, b]) => { s += `<line x1="${px(4, f)}" y1="${py(a, f)}" x2="${px(6, f)}" y2="${py(b, f)}" stroke="var(--grid)" stroke-width=".35"/><line x1="${px(6, f)}" y1="${py(a, f)}" x2="${px(4, f)}" y2="${py(b, f)}" stroke="var(--grid)" stroke-width=".35"/>`; });
+  s += `<text x="${MX + 2 * SP}" y="${MY + 4.5 * SP + 1.6}" font-size="4.4" fill="var(--grid)" text-anchor="middle" font-weight="600">SÔNG</text><text x="${MX + 6 * SP}" y="${MY + 4.5 * SP + 1.6}" font-size="4.4" fill="var(--grid)" text-anchor="middle" font-weight="600">楚河 · 漢界</text>`;
+  for (let c = 1; c <= 9; c++) s += `<text x="${px(c, f)}" y="${H - 1.2}" font-size="2.8" fill="var(--grid)" text-anchor="middle">${c}</text>`;
+  for (let r = 1; r <= 10; r++) s += `<text x="2.4" y="${py(r, f) + 1}" font-size="2.8" fill="var(--grid)" text-anchor="middle">${r}</text>`;
+  const b = o.board || [], hs = o.labels === 'han';
+  (o.last || []).forEach(i => { s += `<rect x="${px(X.col(i), f) - 4.8}" y="${py(X.row(i), f) - 4.8}" width="9.6" height="9.6" fill="none" stroke="#2b6cb0" stroke-width=".6" stroke-dasharray="1.6 1"/>`; });
+  for (let i = 0; i < 90; i++) {
+    const p = b[i]; if (!p) continue; const x = px(X.col(i), f), y = py(X.row(i), f), clr = p[0] === 'r' ? 'var(--red)' : '#1b1b1b';
+    const lab = hs ? HAN[p[0]][p[1]] : VN[p[1]], fs = hs ? 4.6 : lab.length <= 2 ? 3.4 : lab.length <= 4 ? 2.6 : 2.25;
+    const sel = o.sel === i, chk = o.check === i;
+    s += `<g class="pc"><circle cx="${x}" cy="${y}" r="4.5" fill="${chk ? '#ffb3b3' : p[1] === 'K' ? '#ffd970' : '#f8ecd4'}" stroke="${sel ? '#2b6cb0' : clr}" stroke-width="${sel ? 1 : .55}"/><circle cx="${x}" cy="${y}" r="3.7" fill="none" stroke="${clr}" stroke-width=".25"/><text x="${x}" y="${y + fs * .36}" font-size="${fs}" fill="${clr}" text-anchor="middle" font-weight="800">${lab}</text></g>`;
+  }
+  (o.dots || []).forEach(i => { const x = px(X.col(i), f), y = py(X.row(i), f); s += b[i] ? `<circle cx="${x}" cy="${y}" r="5" fill="none" stroke="#1f9d55" stroke-width=".9"/>` : `<circle cx="${x}" cy="${y}" r="1.6" fill="#1f9d55"/>`; });
+  (o.found || []).forEach(i => { const x = px(X.col(i), f), y = py(X.row(i), f); s += `<circle cx="${x}" cy="${y}" r="2.2" fill="#1f9d55" stroke="#fff" stroke-width=".4"/>`; });
+  (o.marks || []).forEach(i => { const x = px(X.col(i), f), y = py(X.row(i), f); s += `<circle cx="${x}" cy="${y}" r="5.2" fill="none" stroke="var(--red)" stroke-width="1.1"/>`; });
+  (o.arrows || []).forEach(([a, z]) => { const x1 = px(X.col(a), f), y1 = py(X.row(a), f), x2 = px(X.col(z), f), y2 = py(X.row(z), f), L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, ex = x2 - ux * 3.5, ey = y2 - uy * 3.5;
+    s += `<line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="#2b6cb0" stroke-width="1.3" stroke-linecap="round" opacity=".85"/><polygon points="${x2 - ux * 1.2},${y2 - uy * 1.2} ${ex - uy * 2.2},${ey + ux * 2.2} ${ex + uy * 2.2},${ey - ux * 2.2}" fill="#2b6cb0" opacity=".85"/>`; });
+  return `<svg class="board" viewBox="0 0 ${W} ${H}" role="img" aria-label="Bàn cờ tướng">${s}</svg>`;
+}
+function mountBoard(host, o, onTap) {
+  host.innerHTML = boardSVG(Object.assign({ labels: S.prog.labels }, o));
+  const svg = host.querySelector('svg');
+  svg.addEventListener('click', ev => {
+    const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+    const q = pt.matrixTransform(svg.getScreenCTM().inverse());
+    let c = Math.round((q.x - MX) / SP) + 1, r = 10 - Math.round((q.y - MY) / SP);
+    if (o.flip) { c = 10 - c; r = 11 - r; }
+    if (c < 1 || c > 9 || r < 1 || r > 10) return;
+    onTap && onTap(I(c, r));
+  });
+}
+
+/* ---------------- Khung chung ---------------- */
+const TABS = [['learn', 'Học'], ['play', 'Chơi với máy'], ['puz', 'Thế cờ'], ['hist', 'Ván đã chơi'], ['help', 'Hướng dẫn']];
+S.tab = 'learn';
+function chapterPassed(n) { return (S.prog.quiz[n] || 0) >= 0.8; }
+function canPlay() { return S.prog.unlockAll || chapterPassed(2); }
+function canCompete() { return S.prog.unlockAll || chapterPassed(4); }
+function renderNav() { $('#nav').innerHTML = TABS.map(([k, t]) => `<button data-tab="${k}" aria-current="${S.tab === k}">${t}</button>`).join(''); }
+$('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (busyTask() && S.tab === 'play' && b.dataset.tab !== 'play') {} S.tab = b.dataset.tab; S.view = null; render(); });
+function busyTask() { return S.tab === 'play' && S.thinking; }
+function render() {
+  renderNav();
+  const m = $('#main');
+  if (S.tab === 'learn') return S.view ? S.view() : learnHome(m);
+  if (S.tab === 'play') return playView(m);
+  if (S.tab === 'puz') return S.view ? S.view() : puzzleHome(m);
+  if (S.tab === 'hist') return S.view ? S.view() : histView(m);
+  if (S.tab === 'help') return helpView(m);
+}
+function dialog(html, buttons) {
+  const d = $('#dlg'); d.innerHTML = `<div class="dlg"><div>${html}<div class="row">${buttons.map((b, i) => `<button data-i="${i}" class="${b.pri ? 'pri' : ''}">${esc(b.t)}</button>`).join('')}</div></div></div>`;
+  d.querySelectorAll('button').forEach(el => el.onclick = () => { d.innerHTML = ''; const b = buttons[+el.dataset.i]; b.fn && b.fn(); });
+}
+
+/* ---------------- Khu học ---------------- */
+function chUnlocked(n) { return S.prog.unlockAll || n === 1 || chapterPassed(n - 1); }
+function learnHome(m) {
+  m.innerHTML = `<div class="panel"><h2>Học từ đầu</h2><p class="lead">5 chương, học theo thứ tự. Mỗi chương có bài tập phải làm đúng mới qua, và bài kiểm tra cuối chương: đạt 80% thì mở chương sau.</p>
+  <div class="chlist">${CH.map(ch => { const n = ch.steps.length, d = Object.keys(S.prog.done).filter(k => k.startsWith(ch.id + '-')).length, q = S.prog.quiz[ch.id], un = chUnlocked(ch.id);
+    return `<button class="ch" data-ch="${ch.id}" ${un ? '' : 'disabled'}><span class="mute">Chương ${ch.id}</span><b>${esc(ch.title)}</b><span class="mute">${un ? (q != null ? 'Kiểm tra: ' + Math.round(q * 100) + '%' + (q >= .8 ? ' · Đạt' : ' · Chưa đạt') : d + '/' + n + ' bước') : 'Học xong chương ' + (ch.id - 1) + ' để mở'}</span><div class="bar"><i style="width:${Math.round(100 * Math.min(1, d / n))}%"></i></div></button>`; }).join('')}</div>
+  <p class="mute">Học xong chương 2 sẽ mở "Chơi với máy" (tự chơi). Học xong chương 4 sẽ mở thi đấu theo cấp và "Thế cờ".</p></div>`;
+  m.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => openChapter(+b.dataset.ch, S.prog.at[b.dataset.ch] || 0));
+}
+function openChapter(n, step) { S.view = () => runStep(n, step); S.prog.at[n] = step; render(); }
+function stepBar(ch, cur) { return `<div class="steps">${ch.steps.map((s, i) => `<i class="${i === cur ? 'c' : S.prog.done[ch.id + '-' + i] ? 'd' : ''}"></i>`).join('')}<i class="${S.prog.quiz[ch.id] != null ? 'd' : ''}" title="Kiểm tra" style="width:28px"></i></div>`; }
+function shell(m, ch, idx, title) {
+  m.innerHTML = `<div class="wrap"><div class="boardbox" id="bd"></div><div class="panel"><p class="mute"><a href="#" id="back">← Các chương</a> · Chương ${ch.id}: ${esc(ch.title)}</p>${idx >= 0 ? stepBar(ch, idx) : ''}<h2>${esc(title)}</h2><div id="body"></div><div id="fb"></div><div class="row" id="nav2"></div></div></div>`;
+  $('#back').onclick = e => { e.preventDefault(); S.view = null; render(); };
+}
+function navButtons(ch, idx, canNext) {
+  const n = $('#nav2');
+  n.innerHTML = `<button id="prev" ${idx === 0 ? 'disabled' : ''}>← Bước trước</button><button id="next" class="pri" ${canNext ? '' : 'disabled'}>${idx === ch.steps.length - 1 ? 'Làm bài kiểm tra →' : 'Tiếp →'}</button>`;
+  $('#prev').onclick = () => openChapter(ch.id, idx - 1);
+  $('#next').onclick = () => { if (idx === ch.steps.length - 1) { S.view = () => runQuiz(ch.id); render(); } else openChapter(ch.id, idx + 1); };
+}
+function markDone(ch, idx) { const k = ch.id + '-' + idx; if (!S.prog.done[k]) { S.prog.done[k] = true; saveProg(); } const nb = $('#next'); if (nb) nb.disabled = false; }
+function fb(text, kind) { $('#fb').innerHTML = `<div class="msg ${kind || ''}">${text}</div>`; }
+function stepTitle(st) { if (st.title) return st.title; if (st.k === 'ex') return 'Bài tập ' + st.n + ' · ' + D.ex[st.n - 1].piece; if (st.k === 'tf') return 'Đúng hay sai luật?'; if (st.k === 'puzzle') return 'Chiếu bí 1 nước'; if (st.k === 'mcq') return 'Câu hỏi'; return ''; }
+function runStep(n, idx) {
+  const ch = CH[n - 1], st = ch.steps[idx], m = $('#main'); S.prog.at[n] = idx;
+  shell(m, ch, idx, stepTitle(st));
+  const done = !!S.prog.done[n + '-' + idx];
+  navButtons(ch, idx, done || st.k === 'read' || st.k === 'replay');
+  const ctx = { ch, idx, done: () => markDone(ch, idx) };
+  ({ read: stepRead, tap: stepTap, ex: stepEx, tf: stepTF, mcq: stepMCQ, puzzle: stepPuzzle, replay: stepReplay })[st.k](st, ctx);
+  if (st.k === 'read') markDone(ch, idx);
+}
+function stepRead(st) {
+  $('#body').innerHTML = st.html;
+  const b = X.parse(posOf(st.pos)), o = { board: b, zones: st.zones };
+  if (st.show) { const i = I(st.show[0], st.show[1]); o.sel = i; o.dots = X.legalFrom(b, i); }
+  if (st.mark) o.marks = st.mark.map(a => I(a[0], a[1]));
+  const k = X.kingIdx(b, 'r'); if (k >= 0 && X.inCheck(b, 'r')) o.check = k; const kb = X.kingIdx(b, 'b'); if (kb >= 0 && X.inCheck(b, 'b')) o.check = kb;
+  const tapFn = i => { if (b[i]) { o.sel = i; o.dots = X.legalFrom(b, i); mountBoard($('#bd'), o, tapFn); fb(`${SIDE[b[i][0]]}: ${VN[b[i][1]]} ${X.sqName(i)} đi được ${o.dots.length} điểm.`); } };
+  mountBoard($('#bd'), o, tapFn);
+}
+function stepTap(st, ctx) {
+  $('#body').innerHTML = `<p class="lead">${esc(st.prompt)}</p>`;
+  const b = X.parse(posOf(st.pos));
+  const ok = i => st.accept === 'palaceR' ? (X.col(i) >= 4 && X.col(i) <= 6 && X.row(i) <= 3) : st.accept.some(a => I(a[0], a[1]) === i);
+  const draw = mk => mountBoard($('#bd'), { board: b, marks: mk }, i => { if (ok(i)) { fb(esc(st.ok), 'good'); draw([i]); ctx.done(); } else fb('Chưa đúng, thử lại nhé.', 'bad'); });
+  draw([]);
+}
+/* Bài tập theo quân */
+function stepEx(st, ctx) { exercise(D.ex[st.n - 1], ctx.done, $('#body'), $('#bd')); }
+function exercise(e, onDone, body, bd) {
+  const b = X.parse(e.pos), f = I(e.from[0], e.from[1]), legal = X.legalFrom(b, f), q = VN[b[f][1]], sq = X.sqName(f);
+  let req = '', answers;
+  if (e.type === 'cham') { req = `Chạm vào <b>mọi điểm</b> mà ${q} ${sq} đi được.`; answers = legal; }
+  else if (e.type === 'an') { const t = I(e.target[0], e.target[1]); req = `Dùng ${q} ${sq} ăn ${VN[b[t][1]]} đen ${X.sqName(t)}. Chạm vào ${q} rồi chạm vào điểm đến.`; answers = [t]; }
+  else if (e.type === 'di') { req = `Đi ${q} ${sq} đến điểm đúng. Chạm vào ${q} rồi chạm vào điểm đến.`; answers = legal; }
+  else if (e.type === 'chieu') { req = `Đi ${q} ${sq} để <b>chiếu</b> Tướng đen.`; answers = legal.filter(t => X.givesCheck(b, f, t)); }
+  if (e.type === 'dem') return exDem(e, b, f, onDone, body, bd);
+  body.innerHTML = `<p class="lead">${req}</p><p class="mute">Gợi ý: ${esc(e.hint)}</p>`;
+  const chk = X.inCheck(b, 'r') ? X.kingIdx(b, 'r') : undefined;
+  if (e.type === 'cham') {
+    const found = new Set();
+    const draw = mk => mountBoard(bd, { board: b, sel: f, found: [...found], marks: mk, check: chk }, i => {
+      if (i === f) return;
+      if (answers.includes(i)) { found.add(i); if (found.size === answers.length) { fb(`Đúng hết ${answers.length} điểm! ${esc(e.hint)}`, 'good'); onDone(); } else fb(`Đúng. Đã tìm ${found.size}/${answers.length} điểm.`, 'good'); draw([]); }
+      else { const r = X.explain(b, f, i, 'r'); fb('Điểm này không đi được: ' + esc(r.msg || 'đây là chỗ quân đang đứng.'), 'bad'); draw(r.mark || []); }
+    });
+    draw([]); return;
+  }
+  let sel = null;
+  const draw = (mk, extra) => mountBoard(bd, Object.assign({ board: b, sel, marks: mk, check: chk }, extra || {}), i => {
+    if (b[i] && b[i][0] === 'r') { sel = i; draw([]); if (i !== f) fb(`Bài này dùng ${q} ${sq}.`, 'bad'); return; }
+    if (sel !== f) { fb(`Chạm vào ${q} ${sq} trước.`, 'bad'); return; }
+    const r = X.explain(b, f, i, 'r');
+    if (!r.ok) { fb('Nước này sai luật: ' + esc(r.msg), 'bad'); draw(r.mark || []); return; }
+    if (answers.includes(i)) { const nb = X.apply(b, f, i); mountBoard(bd, { board: nb, last: [f, i] }, () => {}); fb('Chính xác! ' + esc(e.hint), 'good'); onDone(); }
+    else fb('Nước này hợp luật nhưng chưa đúng yêu cầu. Thử lại nhé.', 'bad');
+  });
+  draw([]);
+}
+function exDem(e, b, f, onDone, body, bd) {
+  const Q = { 10: ['Sĩ ở (5,2) đi được bao nhiêu điểm?', ['0', '1', '2', '4'], 0], 23: ['Pháo ở (2,3) ăn được Xe đen ở (2,8) không?', ['Có', 'Không'], 1], 29: ['Mã đỏ ăn được Mã đen không? Mã đen ăn được Mã đỏ không?', ['Mã đỏ ăn được; Mã đen không', 'Mã đỏ không ăn được; Mã đen ăn được', 'Cả hai ăn được nhau', 'Không bên nào ăn được'], 1] }[e.n];
+  mountBoard(bd, { board: b, sel: f }, () => {});
+  mcq(body, Q[0], Q[1], Q[2], e.hint, ok => { if (ok) { onDone(); mountBoard(bd, { board: b, sel: f, dots: X.legalFrom(b, f) }, () => {}); } });
+}
+function mcq(body, q, opts, a, why, cb) {
+  body.innerHTML = `<p class="lead">${esc(q)}</p><div class="opts">${opts.map((o, i) => `<button data-i="${i}">${esc(o)}</button>`).join('')}</div>`;
+  body.querySelectorAll('.opts button').forEach(el => el.onclick = () => {
+    const i = +el.dataset.i, ok = i === a;
+    el.classList.add(ok ? 'right' : 'wrong');
+    fb(ok ? 'Đúng! ' + esc(why || '') : 'Chưa đúng. ' + (cb.once ? esc(why || '') : 'Thử lại nhé.'), ok ? 'good' : 'bad');
+    cb(ok, i);
+  });
+}
+function stepMCQ(st, ctx) {
+  if (st.pos) mountBoard($('#bd'), { board: X.parse(posOf(st.pos)) }, () => {}); else { const prev = CH[ctx.ch.id - 1].steps[ctx.idx - 1]; mountBoard($('#bd'), { board: X.parse(posOf(prev && prev.pos)) }, () => {}); }
+  mcq($('#body'), st.q, st.opts, st.a, st.why, ok => ok && ctx.done());
+}
+/* Đúng / sai luật */
+function tfCheck(st, body, bd, cb) {
+  const b = X.parse(st.pos), f = I(st.f[0], st.f[1]), t = I(st.t[0], st.t[1]), r = X.explain(b, f, t, b[f][0]);
+  mountBoard(bd, { board: b, arrows: [[f, t]] }, () => {});
+  body.innerHTML = `<p class="lead">${VN[b[f][1]]} ${X.sqName(f)} → ${X.sqName(t)}. Nước này đúng hay sai luật?</p><div class="row"><button id="tfY">Đúng luật</button><button id="tfN">Sai luật</button></div><div id="tfR"></div>`;
+  const finish = (ok, txt) => { mountBoard(bd, { board: b, arrows: [[f, t]], marks: r.mark || [] }, () => {}); fb((ok ? 'Đúng! ' : 'Chưa đúng. ') + txt, ok ? 'good' : 'bad'); cb(ok); };
+  $('#tfY').onclick = () => { $('#tfY').disabled = $('#tfN').disabled = true; finish(r.ok, r.ok ? 'Nước này hợp luật.' : 'Nước này sai luật: ' + esc(r.msg)); };
+  $('#tfN').onclick = () => {
+    $('#tfY').disabled = $('#tfN').disabled = true;
+    if (r.ok) return finish(false, 'Nước này hợp luật.');
+    const others = Object.keys(REASON).filter(k => k !== r.code && !(r.code === 'check' && k === 'self') && !(r.code === 'self' && k === 'check')).sort(() => Math.random() - .5).slice(0, 3);
+    const opts = [r.code, ...others].sort(() => Math.random() - .5);
+    $('#tfR').innerHTML = `<p>Vì sao sai?</p><div class="opts">${opts.map(k => `<button data-k="${k}">${REASON[k]}</button>`).join('')}</div>`;
+    $('#tfR').querySelectorAll('button').forEach(el => el.onclick = () => { $('#tfR').querySelectorAll('button').forEach(x => x.disabled = true); el.classList.add(el.dataset.k === r.code ? 'right' : 'wrong'); finish(el.dataset.k === r.code, esc(r.msg)); });
+  };
+}
+function stepTF(st, ctx) { const go = () => tfCheck(st, $('#body'), $('#bd'), ok => { if (ok) ctx.done(); else { const nb = $('#nav2'); if (!$('#again')) { const a = document.createElement('button'); a.id = 'again'; a.textContent = 'Làm lại'; a.onclick = go; nb.prepend(a); } } }); go(); }
+/* Thế cờ (dùng chung cho bài học và khu Thế cờ) */
+function puzzle(set, i, body, bd, cb) {
+  const P = D.bank[set][i], b0 = X.parse(P.pos), kind = set === 'L1' ? 'cap' : (set === 'L4' || set === 'L5') ? 'm2' : 'm1';
+  let b = b0.slice(), sel = null, stage = 0, last = [];
+  const req = { cap: 'Đỏ đi. Hãy <b>ăn một quân đen mà không bị ăn lại</b>.', m1: 'Đỏ đi. Tìm <b>nước chiếu bí</b> (Đen thua ngay).', m2: 'Đỏ đi. <b>Chiếu bí trong 2 nước</b>: nước đầu phải chiếu, Đen đỡ, rồi bạn chiếu bí.' }[kind];
+  body.innerHTML = `<p class="lead">${req}</p><div class="row"><button id="pzR">Bắt đầu lại</button><button id="pzA">Xem đáp án</button></div>`;
+  const draw = mk => mountBoard(bd, { board: b, sel, dots: sel != null ? X.legalFrom(b, sel) : [], marks: mk || [], last }, tap);
+  function tap(i) {
+    if (stage < 0) return;
+    if (b[i] && b[i][0] === 'r') { sel = i; draw(); return; }
+    if (sel == null) { fb('Chạm vào một quân Đỏ trước.', 'bad'); return; }
+    const r = X.explain(b, sel, i, 'r');
+    if (!r.ok) { fb('Nước này sai luật: ' + esc(r.msg), 'bad'); draw(r.mark); return; }
+    const f = sel, nb = X.apply(b, f, i); sel = null;
+    let ok = false, txt = '';
+    if (kind === 'cap') { ok = P.sol.some(s => I(...s[0]) === f && I(...s[1]) === i); txt = ok ? `Ăn ${VN[b[i][1]]} mà không quân đen nào ăn lại được.` : (b[i] ? `Nếu ăn ${VN[b[i][1]]} ở đây, Đen ăn lại được quân của bạn.` : 'Nước này không ăn quân nào.'); }
+    else if (kind === 'm1' || stage === 1) { ok = X.isMate(nb, 'b'); txt = ok ? 'Chiếu bí! Tướng đen không chạy, không ăn, không chắn được.' : (X.inCheck(nb, 'b') ? 'Có chiếu, nhưng Đen vẫn thoát được.' : 'Nước này không chiếu.'); }
+    else {
+      const reps = X.legal(nb, 'b'); ok = X.inCheck(nb, 'b') && reps.length > 0 && reps.every(m => X.legal(X.apply(nb, m[0], m[1]), 'r').some(mm => X.isMate(X.apply(X.apply(nb, m[0], m[1]), mm[0], mm[1]), 'b')));
+      if (ok) { const rp = reps[Math.floor(Math.random() * reps.length)]; b = X.apply(nb, rp[0], rp[1]); last = [rp[0], rp[1]]; stage = 1; draw(); fb(`Tốt! Đen đỡ bằng ${VN[b[rp[1]][1]]} ${X.sqName(rp[0])} → ${X.sqName(rp[1])}. Giờ chiếu bí đi.`, 'good'); return; }
+      txt = X.inCheck(nb, 'b') ? 'Có chiếu, nhưng sau đó Đen có cách đỡ để không bị bí ngay.' : 'Nước đầu cần là nước chiếu.';
+    }
+    if (ok) { b = nb; last = [f, i]; stage = -1; draw(); fb('Đúng! ' + txt, 'good'); cb && cb(true); }
+    else { fb('Chưa đúng. ' + txt + ' Thử lại nhé.', 'bad'); draw([i]); }
+  }
+  $('#pzR').onclick = () => { b = b0.slice(); sel = null; stage = 0; last = []; draw(); $('#fb').innerHTML = ''; };
+  $('#pzA').onclick = () => { const s = P.sol[0], f = I(...s[0]), t = I(...s[1]); mountBoard(bd, { board: b0, arrows: [[f, t]] }, () => {}); fb(`Đáp án: ${VN[b0[f][1]]} ${X.sqName(f)} → ${X.sqName(t)}.` + (kind === 'm2' ? ' Sau đó Đen đỡ cách nào, bạn cũng có nước chiếu bí.' : ''), ''); cb && cb(false, true); };
+  draw();
+}
+function stepPuzzle(st, ctx) { puzzle(st.set, st.i, $('#body'), $('#bd'), ok => ok && ctx.done()); }
+function stepReplay(st, ctx) {
+  const g = X.newGame(st.pos, 'r'); let k = 0; const states = [{ b: g.board.slice(), last: [], res: null }];
+  st.moves.forEach(mv => { const f = I(...mv[0]), t = I(...mv[1]); const r = X.play(g, f, t); states.push({ b: g.board.slice(), last: [f, t], res: r, txt: `${VN[g.board[t][1]]} ${SIDE[g.board[t][0]]} ${X.sqName(f)} → ${X.sqName(t)}` + (g.moves[g.moves.length - 1].chk ? ' (chiếu)' : '') }); });
+  $('#body').innerHTML = st.html + `<div class="row"><button id="rpB">← Lùi</button><button id="rpN" class="pri">Nước tiếp →</button></div><p id="rpT" class="mute"></p>`;
+  const show = () => { const s = states[k]; mountBoard($('#bd'), { board: s.b, last: s.last }, () => {}); $('#rpT').textContent = k ? `Nước ${k}/${st.moves.length}: ${s.txt}` : 'Thế ban đầu. Bấm "Nước tiếp".'; $('#fb').innerHTML = ''; if (s.res) fb(resultText(s.res, null), 'good'); $('#rpB').disabled = k === 0; $('#rpN').disabled = k === st.moves.length; };
+  $('#rpB').onclick = () => { k--; show(); }; $('#rpN').onclick = () => { k++; show(); };
+  show();
+}
+function resultText(r, human) {
+  if (r.winner) { const who = SIDE[r.winner] + ' thắng', lo = SIDE[r.winner === 'r' ? 'b' : 'r'], why = { perpetual: `vì ${lo} chiếu mãi`, stalemate: `vì ${lo} hết nước đi`, mate: `vì ${lo} bị chiếu bí`, resign: `vì ${lo} xin thua` }[r.reason] || 'do ' + END[r.reason]; return `${who} ${why}` + (human ? (r.winner === human ? '. Bạn thắng!' : '. Bạn thua.') : '.'); }
+  return 'Hòa do ' + END[r.reason] + '.';
+}
+/* Kiểm tra cuối chương */
+function randMovesItem() {
+  for (let n = 0; n < 200; n++) {
+    const t = 'RHCPEAK'[Math.floor(Math.random() * 7)], b = new Array(90).fill(null);
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+    const all = []; for (let c = 1; c <= 9; c++) for (let r = 1; r <= 10; r++) all.push([c, r]);
+    const legalSq = { K: all.filter(([c, r]) => c >= 4 && c <= 6 && r <= 3), A: [[4,1],[6,1],[5,2],[4,3],[6,3]], E: [[3,1],[7,1],[1,3],[5,3],[9,3],[3,5],[7,5]], P: all.filter(([c, r]) => r >= 6 || (r >= 4 && c % 2)), R: all, H: all, C: all }[t];
+    const sq = I(...pick(legalSq)); b[sq] = 'r' + t;
+    if (t !== 'K') { const k = I(...pick(all.filter(([c, r]) => c >= 4 && c <= 6 && r <= 3))); if (b[k]) continue; b[k] = 'rK'; }
+    const bk = I(...pick(all.filter(([c, r]) => c >= 4 && c <= 6 && r >= 8))); if (b[bk]) continue; b[bk] = 'bK';
+    for (let j = 0; j < 2; j++) { const e = I(...pick(all)), tt = pick(['P', 'H', 'C', 'R']); if (b[e]) continue; if (tt === 'P' && !(X.row(e) <= 5 || X.col(e) % 2)) continue; b[e] = 'b' + tt; }
+    if (Math.random() < .5) { const o = I(...pick(all)); if (!b[o] && !(X.row(o) < 4)) b[o] = 'rP'; }
+    if (X.inCheck(b, 'r') || X.inCheck(b, 'b')) continue;
+    if (X.legalFrom(b, sq).length < 1) continue;
+    return { b, f: sq };
+  }
+}
+function runQuiz(n) {
+  const ch = CH[n - 1], m = $('#main'); let items = [];
+  ch.quiz.forEach(q => { if (q.k === 'randmoves') for (let i = 0; i < q.count; i++) items.push({ k: 'rm', d: randMovesItem() }); else items.push(q); });
+  let i = 0, score = 0;
+  const next = () => {
+    if (i >= items.length) return finish();
+    const it = items[i]; shell(m, ch, -1, `Kiểm tra · câu ${i + 1}/${items.length}`);
+    $('#nav2').innerHTML = `<button id="qn" class="pri" disabled>${i === items.length - 1 ? 'Xem kết quả' : 'Câu tiếp →'}</button>`;
+    let answered = false;
+    const done = ok => { if (answered) return; answered = true; if (ok) score++; $('#qn').disabled = false; };
+    $('#qn').onclick = () => { i++; next(); };
+    if (it.k === 'mcq') { mountBoard($('#bd'), { board: X.parse(posOf(it.pos)) }, () => {}); const cb = ok => { done(ok); $('#body').querySelectorAll('.opts button').forEach(b => b.disabled = true); }; cb.once = true; mcq($('#body'), it.q, it.opts, it.a, it.why, cb); }
+    else if (it.k === 'tf') tfCheck(it, $('#body'), $('#bd'), done);
+    else if (it.k === 'puzzle') puzzle(it.set, it.i, $('#body'), $('#bd'), (ok, gaveUp) => done(ok && !gaveUp));
+    else if (it.k === 'rm') quizMoves(it.d, done);
+    else if (it.k === 'place') placeTask(done);
+  };
+  const finish = () => {
+    const pct = score / items.length; S.prog.quiz[n] = Math.max(S.prog.quiz[n] || 0, pct); saveProg();
+    shell(m, ch, -1, pct >= .8 ? 'Đạt!' : 'Chưa đạt');
+    mountBoard($('#bd'), { board: X.parse(X.START) }, () => {});
+    $('#body').innerHTML = `<p class="lead">Bạn đúng ${score}/${items.length} câu (${Math.round(pct * 100)}%). ${pct >= .8 ? (n < 5 ? 'Chương ' + (n + 1) + ' đã mở.' : 'Bạn đã học xong cả 5 chương!') : 'Cần 80% để qua. Xem lại bài rồi làm lại nhé.'}</p>`;
+    $('#nav2').innerHTML = `<button id="qa">Làm lại bài kiểm tra</button><button id="qh" class="pri">Về danh sách chương</button>`;
+    $('#qa').onclick = () => { S.view = () => runQuiz(n); render(); }; $('#qh').onclick = () => { S.view = null; render(); };
+  };
+  next();
+}
+function quizMoves(d, done) {
+  const b = d.b, f = d.f, ans = X.legalFrom(b, f), found = new Set(); let wrong = 0;
+  $('#body').innerHTML = `<p class="lead">Chạm vào <b>mọi điểm</b> mà ${VN[b[f][1]]} ${X.sqName(f)} đi được (${ans.length} điểm). Chạm nhầm 1 lần là câu này sai.</p>`;
+  const draw = mk => mountBoard($('#bd'), { board: b, sel: f, found: [...found], marks: mk }, i => {
+    if (i === f || found.has(i) || wrong) return;
+    if (ans.includes(i)) { found.add(i); if (found.size === ans.length) { fb('Đúng hết!', 'good'); done(true); } draw([]); }
+    else { wrong = 1; const r = X.explain(b, f, i, 'r'); fb('Sai: ' + esc(r.msg || ''), 'bad'); mountBoard($('#bd'), { board: b, sel: f, dots: ans, marks: r.mark || [i] }, () => {}); done(false); }
+  });
+  draw([]);
+}
+function placeTask(done) {
+  const start = X.parse(X.START), order = ['R', 'R', 'H', 'H', 'E', 'E', 'A', 'A', 'K', 'C', 'C', 'P', 'P', 'P', 'P', 'P'], b = new Array(90).fill(null); let k = 0, err = 0;
+  const prompt = () => { $('#body').innerHTML = k < order.length ? `<p class="lead">Đặt quân Đỏ vào chỗ ban đầu (${k + 1}/16): chạm vào chỗ đứng của <b>${VN[order[k]]}</b>.</p><p class="mute">Chạm sai 3 lần thì câu này tính sai, nhưng bạn vẫn làm tiếp được.</p>` : '<p class="lead">Xong 16 quân!</p>'; };
+  const draw = mk => mountBoard($('#bd'), { board: b, marks: mk }, i => {
+    if (k >= order.length) return;
+    if (start[i] === 'r' + order[k] && !b[i]) { b[i] = 'r' + order[k]; k++; prompt(); draw([]); if (k === order.length) { fb(err < 3 ? 'Đúng hết!' : 'Đã đặt xong, nhưng sai quá 2 lần.', err < 3 ? 'good' : 'bad'); done(err < 3); } }
+    else { err++; fb(`Chưa đúng chỗ của ${VN[order[k]]}.`, 'bad'); draw([i]); }
+  });
+  prompt(); draw([]);
+}
+
+/* ---------------- Chơi với máy ---------------- */
+let G = null; // { game, mode, level, human, usedHelp, mistakes, chase }
+function gameFromCur() {
+  const c = S.cur.game; if (!c) return null;
+  try {
+    const g = X.newGame(c.start, c.startTurn || 'r');
+    for (const [f, t] of c.moves) { if (!X.legalFrom(g.board, f).includes(t) || g.board[f][0] !== g.turn) throw 0; X.play(g, f, t); }
+    return { game: g, mode: c.mode, level: c.level, human: c.human, usedHelp: !!c.usedHelp, mistakes: c.mistakes || [], start: c.start, id: c.id };
+  } catch (e) { return null; }
+}
+function persistGame() {
+  if (!G) { S.cur = { v: 1, game: null, updated: S.cur.updated }; saveCur(); return; }
+  S.cur = { v: 1, game: { id: G.id, start: G.start, startTurn: 'r', moves: G.game.moves.map(m => [m.f, m.t]), mode: G.mode, level: G.level, human: G.human, usedHelp: G.usedHelp, mistakes: G.mistakes.slice(-30) }, updated: S.cur.updated };
+  saveCur();
+}
+function adoptRemoteGame() {
+  if (S.thinking) return;
+  const g = gameFromCur(); G = g; if (S.tab === 'play') render();
+}
+function compColor(level) { if (level <= 3) return 'r'; const n = S.games.filter(g => g.mode === 'compete' && g.level === level).length; return n % 2 ? 'b' : 'r'; }
+function newGame(mode, level, human) {
+  G = { game: X.newGame(), mode, level, human, usedHelp: false, mistakes: [], start: X.START, id: 'g' + Date.now() + Math.random().toString(36).slice(2, 6) };
+  S.sel = null; S.marks = []; S.hint = null; persistGame(); render(); maybeAI();
+}
+function playView(m) {
+  if (!canPlay()) { m.innerHTML = `<div class="panel"><h2>Chơi với máy</h2><p class="lead">Mục này mở khi bạn đạt bài kiểm tra chương 2 (cách đi của từng quân).</p><p class="mute">Nếu bạn đã biết chơi, vào "Hướng dẫn" để mở khóa tất cả.</p></div>`; return; }
+  if (!G) G = gameFromCur();
+  if (!G) return playSetup(m);
+  const g = G.game, L = LEVELS[G.level - 1], flip = G.human === 'b';
+  const need = L.need, wins = S.prog.wins[G.level] || 0;
+  m.innerHTML = `<div class="wrap"><div class="boardbox" id="bd"></div><div class="panel">
+    <p class="mute">${G.mode === 'compete' ? 'Thi đấu' : 'Tự chơi'} · Cấp ${G.level}: ${L.name} · Bạn cầm ${SIDE[G.human]}</p>
+    <h2 id="st"></h2><div id="fb"></div>
+    <div class="row"><button id="bH">Gợi ý</button><button id="bU">Đi lại</button><button id="bD">Xin hòa</button><button id="bR">Xin thua</button><button id="bN">Ván mới</button></div>
+    ${G.mode === 'compete' && need ? `<p class="mute">Thắng ${wins}/${need} ván để lên cấp ${G.level + 1}.${G.level >= 4 ? ' Ở cấp này, ván có dùng gợi ý hoặc đi lại không được tính.' : ''}</p>` : ''}
+    <p class="mute">${L.how} Hồi không ăn quân: ${Math.floor(g.noCap / 2)}/60.</p>
+    <h3>Biên bản</h3><div class="moves" id="mv"></div>
+    ${G.mistakes.length ? `<h3>Nước sai luật bạn đã thử</h3><ul class="mute">${G.mistakes.slice(-5).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+  </div></div>`;
+  drawPlay();
+  $('#mv').innerHTML = `<ol>${g.moves.map(mv => `<li>${SIDE[mv.p[0]]}: ${VN[mv.p[1]]} ${X.sqName(mv.f)} → ${X.sqName(mv.t)}${mv.cap ? ', ăn ' + VN[mv.cap[1]] : ''}${mv.chk ? ' (chiếu)' : ''}</li>`).join('')}</ol>`; $('#mv').scrollTop = 1e6;
+  const over = !!g.result;
+  $('#st').textContent = over ? resultText(g.result, G.human) : S.thinking ? 'Máy đang nghĩ…' : g.turn === G.human ? (X.inCheck(g.board, g.turn) ? 'Bạn đang bị chiếu!' : 'Đến lượt bạn') : 'Lượt máy';
+  $('#bH').disabled = $('#bU').disabled = $('#bD').disabled = $('#bR').disabled = over || S.thinking;
+  $('#bH').onclick = () => { const h = X.hint(g.board, G.human); G.usedHelp = true; S.hint = h.m; persistGame(); drawPlay(); fb(`Gợi ý: ${VN[g.board[h.m[0]][1]]} ${X.sqName(h.m[0])} → ${X.sqName(h.m[1])}. ${esc(h.why)}`, ''); };
+  $('#bU').onclick = () => { X.undo(g); if (g.turn !== G.human) X.undo(g); G.usedHelp = true; S.sel = null; S.hint = null; persistGame(); render(); };
+  $('#bD').onclick = () => { const ev = evalFor(g.board, X.opp(G.human)); if (ev <= 50) { g.result = { winner: null, reason: 'draw' }; endGame(); } else fb('Máy không đồng ý hòa vì nó đang hơn.', 'bad'); };
+  $('#bR').onclick = () => dialog('<p>Bạn chắc chắn muốn xin thua ván này?</p>', [{ t: 'Không' }, { t: 'Xin thua', pri: 1, fn: () => { g.result = { winner: X.opp(G.human), reason: 'resign' }; endGame(); } }]);
+  $('#bN').onclick = () => { if (over) { G = null; persistGame(); render(); } else dialog('<p>Bỏ ván đang chơi để chơi ván mới? Ván này sẽ không được lưu kết quả.</p>', [{ t: 'Chơi tiếp' }, { t: 'Ván mới', pri: 1, fn: () => { G = null; persistGame(); render(); } }]); };
+}
+function evalFor(b, s) { let v = 0; for (let i = 0; i < 90; i++) if (b[i] && b[i][1] !== 'K') v += (b[i][0] === s ? 1 : -1) * X.VAL[b[i][1]] * 100; return v; }
+function drawPlay() {
+  const g = G.game, last = g.moves.length ? [g.moves[g.moves.length - 1].f, g.moves[g.moves.length - 1].t] : [];
+  const chk = X.inCheck(g.board, g.turn) ? X.kingIdx(g.board, g.turn) : undefined;
+  mountBoard($('#bd'), { board: g.board, flip: G.human === 'b', sel: S.sel, dots: S.sel != null ? X.legalFrom(g.board, S.sel) : [], marks: S.marks || [], last, check: chk, arrows: S.hint ? [S.hint] : [] }, playTap);
+}
+function playTap(i) {
+  const g = G.game; if (g.result || S.thinking || g.turn !== G.human) return;
+  const p = g.board[i];
+  if (p && p[0] === G.human) { S.sel = i; S.marks = []; drawPlay(); return; }
+  if (S.sel == null) return;
+  const r = X.explain(g.board, S.sel, i, G.human);
+  if (!r.ok) { S.marks = r.mark || []; G.mistakes.push(`${VN[g.board[S.sel][1]]} ${X.sqName(S.sel)} → ${X.sqName(i)}: ${r.msg}`); fb('Nước này sai luật: ' + esc(r.msg), 'bad'); persistGame(); drawPlay(); return; }
+  const f = S.sel; S.sel = null; S.marks = []; S.hint = null;
+  X.play(g, f, i); persistGame();
+  if (g.result) return endGame();
+  const cw = X.chaseWarning(g); render();
+  if (cw) fb(`Nhắc: bạn đang đuổi mãi ${VN[cw.victim[1]]} bằng ${VN[cw.piece[1]]}. Trong thi đấu, đuổi mãi quân không được bảo vệ là phạm luật.`, '');
+  maybeAI();
+}
+function maybeAI() {
+  const g = G && G.game; if (!g || g.result || g.turn === G.human) return;
+  S.thinking = true; render();
+  setTimeout(() => {
+    const mv = X.chooseMove(g.board.slice(), g.turn, G.level); S.thinking = false;
+    if (!G || G.game !== g) return;
+    X.play(g, mv[0], mv[1]); persistGame();
+    if (g.result) return endGame();
+    render();
+  }, 380);
+}
+function endGame() {
+  const g = G.game, r = g.result, res = r.winner ? (r.winner === G.human ? 'win' : 'loss') : 'draw';
+  const rec = { type: 'game', id: G.id, ts: Date.now(), mode: G.mode, level: G.level, human: G.human, result: res, reason: r.reason, start: G.start, moves: g.moves.map(m => [m.f, m.t]), usedHelp: G.usedHelp, mistakes: G.mistakes.slice(-30) };
+  saveGameRecord(rec);
+  let up = '';
+  if (G.mode === 'compete' && res === 'win' && !(G.level >= 4 && G.usedHelp)) {
+    const w = (S.prog.wins[G.level] || 0) + 1; S.prog.wins[G.level] = w; const need = LEVELS[G.level - 1].need;
+    if (need && w >= need && S.prog.level === G.level) { S.prog.level = G.level + 1; up = ` Chúc mừng, bạn đã mở cấp ${G.level + 1}!`; }
+    saveProg();
+  }
+  G.done = true; const keep = G; G = null; persistGame(); G = keep; render();
+  dialog(`<h3 style="margin-top:0">${esc(resultText(r, G.human))}</h3><p>${up || (G.mistakes.length ? 'Bạn đã thử ' + G.mistakes.length + ' nước sai luật trong ván, xem ở cột bên phải.' : '')}</p>`, [{ t: 'Xem lại bàn cờ' }, { t: 'Ván mới', pri: 1, fn: () => { G = null; render(); } }]);
+}
+function playSetup(m) {
+  const lv = S.prog.unlockAll ? 5 : S.prog.level, comp = canCompete();
+  m.innerHTML = `<div class="wrap"><div class="boardbox" id="bd"></div><div class="panel"><h2>Ván mới</h2>
+    <h3>Thi đấu theo cấp</h3>${comp ? `<p class="mute">Bạn đang ở cấp ${S.prog.level}. Thắng đủ số ván để lên cấp.</p><div class="opts">${LEVELS.map(L => `<button data-c="${L.n}" ${L.n > lv ? 'disabled' : ''}><b>Cấp ${L.n}: ${L.name}</b><br><span class="mute">${L.how} ${L.need ? 'Lên cấp: thắng ' + L.need + ' ván (đã thắng ' + (S.prog.wins[L.n] || 0) + ').' : 'Cấp cao nhất · đã thắng ' + (S.prog.wins[L.n] || 0) + ' ván.'} Bạn cầm ${SIDE[compColor(L.n)]}.</span></button>`).join('')}</div>` : '<p class="mute">Mở khi bạn đạt bài kiểm tra chương 4.</p>'}
+    <h3>Tự chơi (không tính lên cấp)</h3><div class="row"><select id="sl">${LEVELS.map(L => `<option value="${L.n}" ${L.n > Math.max(1, lv) ? 'disabled' : ''}>Cấp ${L.n}: ${L.name}</option>`).join('')}</select><select id="sc"><option value="r">Tôi cầm Đỏ (đi trước)</option><option value="b">Tôi cầm Đen</option></select><button class="pri" id="sp">Bắt đầu</button></div>
+  </div></div>`;
+  mountBoard($('#bd'), { board: X.parse(X.START) }, () => {});
+  m.querySelectorAll('[data-c]').forEach(b => b.onclick = () => newGame('compete', +b.dataset.c, compColor(+b.dataset.c)));
+  $('#sp').onclick = () => newGame('free', +$('#sl').value, $('#sc').value);
+}
+
+/* ---------------- Khu thế cờ ---------------- */
+const PZ = [['L1', 'Ăn quân không bị ăn lại'], ['L2', 'Chiếu bí 1 nước bằng Xe'], ['L3', 'Chiếu bí 1 nước, nhiều loại quân'], ['L4', 'Chiếu bí 2 nước'], ['L5', 'Chiếu bí 2 nước, thế khó hơn']];
+function puzzleHome(m) {
+  if (!canCompete()) { m.innerHTML = `<div class="panel"><h2>Thế cờ</h2><p class="lead">Mục này mở khi bạn đạt bài kiểm tra chương 4 (chiếu và chiếu bí).</p></div>`; return; }
+  m.innerHTML = `<div class="panel"><h2>Luyện thế cờ</h2><p class="lead">Mỗi cấp 6 thế. Đỏ luôn đi trước. Đáp án đều đã được máy kiểm tra.</p>${PZ.map(([k, t], li) => `<h3>Cấp ${li + 1}: ${t}</h3><div class="row">${D.bank[k].map((_, i) => `<button data-p="${k}" data-i="${i}">${S.prog.puzzles[k + '-' + i] ? '✓ ' : ''}Thế ${i + 1}</button>`).join('')}</div>`).join('')}</div>`;
+  m.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { S.view = () => puzzleOne(b.dataset.p, +b.dataset.i); render(); });
+}
+function puzzleOne(k, i) {
+  const m = $('#main'), li = PZ.findIndex(p => p[0] === k);
+  m.innerHTML = `<div class="wrap"><div class="boardbox" id="bd"></div><div class="panel"><p class="mute"><a href="#" id="back">← Danh sách thế cờ</a></p><h2>Cấp ${li + 1} · Thế ${i + 1}</h2><div id="body"></div><div id="fb"></div><div class="row" id="nav2"><button id="nx" class="pri">Thế tiếp →</button></div></div></div>`;
+  $('#back').onclick = e => { e.preventDefault(); S.view = null; render(); };
+  $('#nx').onclick = () => { let nk = k, ni = i + 1; if (ni >= D.bank[k].length) { nk = PZ[(li + 1) % PZ.length][0]; ni = 0; } S.view = () => puzzleOne(nk, ni); render(); };
+  puzzle(k, i, $('#body'), $('#bd'), (ok, gave) => { if (ok && !gave) { S.prog.puzzles[k + '-' + i] = true; saveProg(); } });
+}
+
+/* ---------------- Ván đã chơi ---------------- */
+function histView(m) {
+  const gs = S.games;
+  m.innerHTML = `<div class="panel"><h2>Ván đã chơi</h2>${gs.length ? `<table class="hist"><thead><tr><th>Ngày</th><th>Chế độ</th><th>Kết quả</th><th>Số nước</th><th></th></tr></thead><tbody>${gs.map((g, i) => `<tr><td>${esc(new Date(+g.ts).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }))}</td><td>${g.mode === 'compete' ? 'Thi đấu' : 'Tự chơi'} cấp ${+g.level}</td><td>${{ win: 'Thắng', loss: 'Thua', draw: 'Hòa' }[g.result] || ''} <span class="mute">(${esc(END[g.reason] || '')})</span></td><td>${(g.moves || []).length}</td><td><button data-g="${i}">Xem lại</button></td></tr>`).join('')}</tbody></table>` : '<p class="lead">Chưa có ván nào. Chơi xong một ván, kết quả sẽ hiện ở đây.</p>'}</div>`;
+  m.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { S.view = () => replayGame(gs[+b.dataset.g]); render(); });
+}
+function replayGame(rec) {
+  const m = $('#main'), g = X.newGame(rec.start || X.START), states = [{ b: g.board.slice(), last: [] }];
+  try { (rec.moves || []).forEach(([f, t]) => { X.play(g, f, t); const mv = g.moves[g.moves.length - 1]; states.push({ b: g.board.slice(), last: [f, t], txt: `${SIDE[mv.p[0]]}: ${VN[mv.p[1]]} ${X.sqName(f)} → ${X.sqName(t)}${mv.chk ? ' (chiếu)' : ''}` }); }); } catch (e) {}
+  let k = states.length - 1;
+  m.innerHTML = `<div class="wrap"><div class="boardbox" id="bd"></div><div class="panel"><p class="mute"><a href="#" id="back">← Danh sách ván</a></p><h2>${{ win: 'Thắng', loss: 'Thua', draw: 'Hòa' }[rec.result] || ''} · ${rec.mode === 'compete' ? 'Thi đấu' : 'Tự chơi'} cấp ${+rec.level}</h2><p class="mute">Kết thúc do ${esc(END[rec.reason] || '')}. Bạn cầm ${SIDE[rec.human] || ''}.</p><div class="row"><button id="r0">⇤ Đầu</button><button id="rb">← Lùi</button><button id="rn">Tiếp →</button><button id="r9">Cuối ⇥</button></div><p id="rt"></p>${(rec.mistakes || []).length ? `<h3>Nước sai luật đã thử</h3><ul class="mute">${rec.mistakes.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div></div>`;
+  $('#back').onclick = e => { e.preventDefault(); S.view = null; render(); };
+  const show = () => { mountBoard($('#bd'), { board: states[k].b, last: states[k].last, flip: rec.human === 'b' }, () => {}); $('#rt').textContent = k ? `Nước ${k}/${states.length - 1}: ${states[k].txt}` : 'Thế ban đầu'; };
+  $('#r0').onclick = () => { k = 0; show(); }; $('#rb').onclick = () => { k = Math.max(0, k - 1); show(); }; $('#rn').onclick = () => { k = Math.min(states.length - 1, k + 1); show(); }; $('#r9').onclick = () => { k = states.length - 1; show(); };
+  show();
+}
+
+/* ---------------- Hướng dẫn ---------------- */
+function helpView(m) {
+  m.innerHTML = `<div class="panel guide"><h2>Hướng dẫn sử dụng</h2>
+  <ol><li><b>Học</b>: bấm Chương 1, đọc rồi bấm <b>Tiếp →</b>. Ở bài tập, chạm vào quân rồi chạm vào điểm muốn đi. Đi sai luật, ứng dụng nói lý do và khoanh đỏ chỗ gây lỗi.</li>
+  <li>Cuối mỗi chương là bài <b>kiểm tra</b>: đúng từ 80% là mở chương sau.</li>
+  <li><b>Chơi với máy</b> (mở sau chương 2): chọn cấp, chạm quân để thấy chấm xanh là chỗ đi được. Có nút Gợi ý, Đi lại, Xin hòa, Xin thua.</li>
+  <li><b>Thế cờ</b> (mở sau chương 4): bài chiếu bí và ăn quân theo 5 cấp.</li>
+  <li><b>Tự lưu</b>: mỗi nước đi đều được lưu. Đóng ứng dụng rồi mở lại, ván cờ hiện đúng chỗ đang chơi. Ứng dụng chạy không cần mạng; mỗi máy giữ tiến độ riêng.</li></ol>
+  <h3>Cài đặt</h3>
+  <div class="row"><button id="lb">Chữ trên quân: ${S.prog.labels === 'han' ? 'chữ Hán' : 'tiếng Việt'}</button><button id="ua">${S.prog.unlockAll ? 'Khóa lại theo tiến độ học' : 'Mở khóa tất cả (đã biết chơi)'}</button><button id="rs">Xóa toàn bộ tiến độ</button></div>
+  <h3>Sao lưu tiến độ</h3><p class="mute">Tiến độ chỉ nằm trên máy này. Thỉnh thoảng bấm <b>Xuất bản sao lưu</b> và lưu tệp vào mục Tệp (Files) hoặc gửi cho chính bạn. Muốn chuyển sang máy khác, hoặc lỡ xóa ứng dụng, thì mở ứng dụng trên máy đó và bấm <b>Nạp bản sao lưu</b>.</p>
+  <div class="row"><button id="ex" class="pri">Xuất bản sao lưu</button><button id="im">Nạp bản sao lưu</button><input id="imf" type="file" accept=".json,application/json,text/plain" hidden></div>
+  <p class="mute">Thiết bị này: ${esc(DEV)}${S.prog.updated ? '. Lần lưu gần nhất: ' + new Date(S.prog.updated).toLocaleString('vi-VN') : ''}.</p></div>`;
+  $('#ex').onclick = async () => { const r = await exportBackup(); if (r === 'download') dialog('<p>Đã tạo tệp <b>' + backupName() + '</b>. Tệp nằm trong mục Tải về (Downloads) của máy.</p>', [{ t: 'Đóng', pri: 1 }]); };
+  $('#im').onclick = () => $('#imf').click();
+  $('#imf').onchange = e => { const f = e.target.files && e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => importText(String(rd.result)); rd.readAsText(f); e.target.value = ''; };
+  $('#lb').onclick = () => { S.prog.labels = S.prog.labels === 'han' ? 'vn' : 'han'; saveProg(); render(); };
+  $('#ua').onclick = () => { S.prog.unlockAll = !S.prog.unlockAll; saveProg(); render(); };
+  $('#rs').onclick = () => dialog('<p>Xóa hết tiến độ học, cấp độ và ván đang chơi? Danh sách ván đã chơi vẫn giữ.</p>', [{ t: 'Không' }, { t: 'Xóa', pri: 1, fn: () => { const lab = S.prog.labels; S.prog = blankProg(); S.prog.labels = lab; saveProg(); G = null; persistGame(); render(); } }]);
+}
+
+/* ---------------- Khởi động ---------------- */
+setSync('local');
+G = gameFromCur();
+if (G && !G.game.result) S.tab = 'play';
+render();
+if (G && !G.game.result) { fb('Đã mở lại ván đang chơi, đúng chỗ bạn dừng.', 'good'); maybeAI(); }
+keepStorage();
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
