@@ -46,7 +46,9 @@ window.XQCH = [
     { k: 'ex', n: 6 }, { k: 'ex', n: 7 }, { k: 'ex', n: 8 }, { k: 'ex', n: 9 }, { k: 'ex', n: 10 },
     { k: 'read', title: 'Tướng 帥/將', piece: 'K', pos: 'rK5,2 rP5,5 bK5,10', show: [5,2],
       html: '<p><b>Tướng</b> đi <b>1 bước ngang hoặc dọc</b>, <b>chỉ trong cung</b>.</p><p><b>Hai Tướng không được đối mặt</b>: không được đứng cùng một cột mà giữa không có quân nào. Ở hình này Tốt (5,5) đang chắn giữa nên hai Tướng an toàn.</p><p>Không được đi nước nào khiến Tướng mình bị ăn. Mất Tướng là thua, nên Tướng không tính điểm.</p>' },
-    { k: 'ex', n: 1 }, { k: 'ex', n: 2 }, { k: 'ex', n: 3 }, { k: 'ex', n: 4 }, { k: 'ex', n: 5 }
+    { k: 'ex', n: 1 }, { k: 'ex', n: 2 }, { k: 'ex', n: 3 }, { k: 'ex', n: 4 }, { k: 'ex', n: 5 },
+    { k: 'read', title: 'Chơi với máy theo cấp', pos: '',
+      html: '<p>Làm xong 35 bài tập trên là mở được mục <b>Chơi với máy</b>, cấp <b>A1</b> và <b>A2</b>.</p><p>Có hai nhóm cấp:</p><ul><li><b>Nhóm A (A1 đến A5)</b> cho người mới: có gợi ý, có đi lại, máy chấm từng nước của bạn là tốt, bình thường hay yếu.</li><li><b>Nhóm B (B1 đến B5)</b> cho người đã biết chơi: không gợi ý, không đi lại, máy mạnh dần.</li></ul><p>Thắng đủ số ván <b>Thi đấu</b> ở một cấp thì mở cấp sau. Nên học tiếp chương 3 và 4 trước khi chơi nhiều: chương 4 dạy chiếu và chiếu bí, cần để lên A4.</p>' }
   ],
   quiz: [{ k: 'randmoves', count: 10 }] },
 { id: 3, title: 'Luật đặc biệt', short: 'Luật đặc biệt',
@@ -86,7 +88,10 @@ window.XQCH = [
     { k: 'puzzle', set: 'C4', i: 0 }, { k: 'puzzle', set: 'C4', i: 1 }, { k: 'puzzle', set: 'C4', i: 2 }, { k: 'puzzle', set: 'C4', i: 3 }, { k: 'puzzle', set: 'C4', i: 4 },
     { k: 'read', title: 'Hết nước đi cũng là thua', pos: 'rK5,1 rP4,8 bK4,10', mark: [[4,10]],
       html: '<p>Khác cờ vua: trong cờ tướng, bên <b>không còn nước đi hợp luật nào</b> thì <b>thua</b>, kể cả khi không bị chiếu.</p><p>Ở hình này đến lượt Đen. Tướng đen không bị chiếu, nhưng lên (4,9) thì Tốt đỏ ăn, sang (5,10) thì đối mặt Tướng đỏ. Đen không còn nước nào nên Đen thua.</p>' },
-    { k: 'mcq', q: 'Ở thế vừa rồi, kết quả ván là gì?', opts: ['Hòa vì Đen không bị chiếu', 'Đen thua vì hết nước đi', 'Đen được bỏ lượt'], a: 1 }
+    { k: 'mcq', q: 'Ở thế vừa rồi, kết quả ván là gì?', opts: ['Hòa vì Đen không bị chiếu', 'Đen thua vì hết nước đi', 'Đen được bỏ lượt'], a: 1 },
+    { k: 'read', title: 'Điểm thế cờ', pos: '',
+      html: '<p>Khi chơi với máy, máy <b>Pikafish</b> chấm thế cờ bằng <b>điểm</b>. Quy ước: <b>100 điểm bằng khoảng 1 Tốt</b>. Ví dụ hơn 450 điểm là hơn khoảng một con Pháo.</p><p>Sau mỗi nước của bạn, máy so với nước tốt nhất nó tìm được:</p><ul><li>Kém dưới 50 điểm: <b>tốt</b>.</li><li>Kém 50 đến 150 điểm: <b>bình thường</b>.</li><li>Kém trên 150 điểm: <b>yếu</b>, kèm lý do (ví dụ bỏ quân không ai giữ, bỏ lỡ chiếu bí).</li></ul>' },
+    { k: 'mcq', q: 'Nước của bạn kém nước tốt nhất 200 điểm. Máy sẽ chấm là gì?', opts: ['Tốt', 'Bình thường', 'Yếu'], a: 2, why: 'Trên 150 điểm là yếu. 200 điểm bằng khoảng 2 Tốt.' }
   ],
   quiz: [
     { k: 'mcq', pos: 'rR1,10 rK4,1 bK5,10', q: 'Tướng đen có đang bị chiếu không?', opts: ['Có', 'Không'], a: 0, why: 'Xe (1,10) nhìn thẳng tới Tướng đen theo hàng 10, không có quân chắn.' },

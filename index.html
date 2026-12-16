@@ -83,24 +83,52 @@ const posOf = p => p === 'START' ? X.START : (p || '');
 const HAN = { r: { K: '帥', A: '仕', E: '相', R: '俥', H: '傌', C: '炮', P: '兵' }, b: { K: '將', A: '士', E: '象', R: '車', H: '馬', C: '砲', P: '卒' } };
 const VN = { K: 'Tướng', A: 'Sĩ', E: 'Tượng', R: 'Xe', H: 'Mã', C: 'Pháo', P: 'Tốt' };
 const SIDE = { r: 'Đỏ', b: 'Đen' };
-const LEVELS = [
-  { n: 1, name: 'Rất dễ', how: 'Máy đi ngẫu nhiên, thấy quân ăn được thì ăn một nửa số lần.', need: 2 },
-  { n: 2, name: 'Dễ', how: 'Máy luôn ăn quân giá trị cao nhất, không nhìn trước nước sau.', need: 2 },
-  { n: 3, name: 'Trung bình', how: 'Máy nhìn trước 2 nước, thỉnh thoảng chọn nước tốt thứ hai.', need: 3 },
-  { n: 4, name: 'Khá', how: 'Máy nhìn trước 4 nước và tính cả thế quân (nghĩ 1 đến 2 giây).', need: 3 },
-  { n: 5, name: 'Khó', how: 'Máy nghĩ tới khoảng 4 giây mỗi nước, nhìn trước 4 nước trở lên (tới 6 nước nếu kịp).', need: 0 }
+// Bảng cấp đã được người dùng duyệt (2026-12-15). Thông số máy là ước lượng, đo lại ở giai đoạn 4.
+const LV = [
+  { id: 'A1', grp: 'A', name: 'Làm quen', how: 'Máy đi ngẫu nhiên, tránh ăn quân và tránh chiếu.', eng: 'js', color: 'r', hint: true, undo: Infinity, warn: false, need: null, open: 'Mở khi xong 35 bài tập chương 2.' },
+  { id: 'A2', grp: 'A', name: 'Ăn quân', how: 'Máy thấy quân ăn được là ăn (quân giá trị cao nhất), còn lại đi ngẫu nhiên.', eng: 'js', color: 'r', hint: true, undo: Infinity, warn: true, need: [3, 5], open: 'Mở khi xong 35 bài tập chương 2.' },
+  { id: 'A3', grp: 'A', name: 'Chiếu tướng', how: 'Máy chiếu bí nếu có; thấy nước chiếu an toàn là chiếu, không thì ăn quân; tránh để quân vừa đi bị ăn ngay.', eng: 'js', color: 'r', hint: true, undo: Infinity, warn: true, need: [3, 5], open: 'Mở khi thắng 3/5 ván ở A2.' },
+  { id: 'A4', grp: 'A', name: 'Pikafish nhường nhiều', how: 'Pikafish nghĩ 0,1 giây, chọn ngẫu nhiên trong 6 nước tốt nhất, nhường tới khoảng 3 Tốt.', eng: 'pf', ms: 100, mpv: 6, margin: 300, color: 'alt', hint: 'until3', undo: 3, need: [3, 5], needCh4: true, open: 'Mở khi thắng 3/5 ván ở A3 và đạt kiểm tra chương 4.' },
+  { id: 'A5', grp: 'A', name: 'Pikafish nhường vừa', how: 'Pikafish nghĩ 0,5 giây, chọn trong 3 nước tốt nhất, nhường tới khoảng 1,2 Tốt.', eng: 'pf', ms: 500, mpv: 3, margin: 120, color: 'alt', hint: true, undo: 1, need: [5, 10], clean: true, open: 'Mở khi thắng 3/5 ván ở A4.' },
+  { id: 'B1', grp: 'B', name: 'Nhường ít', how: 'Pikafish nghĩ 1 giây, chọn trong 2 nước tốt nhất, nhường tới khoảng 0,6 Tốt.', eng: 'pf', ms: 1000, mpv: 2, margin: 60, color: 'alt', hint: false, undo: 0, need: [6, 10], open: 'Mở khi thắng 5/10 ván ở A5 (ván thắng không thử nước sai luật).' },
+  { id: 'B2', grp: 'B', name: 'Nhường rất ít', how: 'Pikafish nghĩ 3 giây, chọn trong 2 nước tốt nhất, nhường tới khoảng 0,25 Tốt.', eng: 'pf', ms: 3000, mpv: 2, margin: 25, color: 'alt', hint: false, undo: 0, need: [5, 10], open: 'Mở khi thắng 6/10 ván ở B1.' },
+  { id: 'B3', grp: 'B', name: 'Không nhường, 5 giây', how: 'Pikafish nghĩ 5 giây, luôn đi nước tốt nhất. Có thanh điểm thế cờ.', eng: 'pf', ms: 5000, mpv: 1, margin: 0, color: 'alt', hint: false, undo: 0, need: [4, 10], bar: true, open: 'Mở khi thắng 5/10 ván ở B2.' },
+  { id: 'B4', grp: 'B', name: 'Không nhường, 10 giây', how: 'Pikafish nghĩ 10 giây mỗi nước.', eng: 'pf', ms: 10000, mpv: 1, margin: 0, color: 'alt', hint: false, undo: 0, need: [3, 10], bar: true, open: 'Mở khi thắng 4/10 ván ở B3.' },
+  { id: 'B5', grp: 'B', name: 'Mạnh nhất', how: 'Pikafish nghĩ 15 giây mỗi nước, mức mạnh nhất chạy ổn định trên máy này.', eng: 'pf', ms: 15000, mpv: 1, margin: 0, color: 'alt', hint: false, undo: 0, need: null, bar: true, open: 'Mở khi thắng 3/10 ván ở B4.' }
 ];
 const REASON = { palace: 'Ra ngoài cung', dir: 'Sai cách đi của quân', eye: 'Mắt Tượng bị chặn', river: 'Tượng qua sông', leg: 'Chân Mã bị cản', block: 'Bị quân chắn đường', screen: 'Pháo không có đúng 1 ngòi', sideways: 'Tốt chưa qua sông mà đi ngang', back: 'Tốt đi lùi', face: 'Hai Tướng đối mặt', self: 'Để Tướng mình bị ăn', check: 'Đang bị chiếu mà chưa thoát' };
-const END = { mate: 'chiếu bí', stalemate: 'hết nước đi', perpetual: 'chiếu mãi', repetition: 'lặp lại thế cờ 3 lần', sixty: '60 hồi không ai ăn quân', resign: 'xin thua', draw: 'hai bên đồng ý hòa' };
+const END = { mate: 'chiếu bí', stalemate: 'hết nước đi', perpetual: 'chiếu mãi', repetition: 'lặp lại thế cờ 3 lần', sixty: '60 hồi không ai ăn quân', resign: 'xin thua', draw: 'hai bên đồng ý hòa', abandon: 'bỏ dở ván (tính thua)' };
 
 /* ---------------- Lưu trữ và đồng bộ ---------------- */
 const LS = { get(k) { try { return JSON.parse(localStorage.getItem('xq.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('xq.' + k, JSON.stringify(v)); } catch (e) {} } };
-const blankProg = () => ({ v: 2, done: {}, quiz: {}, at: {}, level: 1, wins: {}, puzzles: {}, labels: 'han', unlockAll: false, updated: 0 });
+const blankProg = () => ({ v: 3, done: {}, quiz: {}, at: {}, lv: {}, log: [], puzzles: {}, labels: 'han', unlockAll: false, gradeB: false, perf: {}, updated: 0 });
 const S = { prog: Object.assign(blankProg(), LS.get('prog') || {}), cur: LS.get('cur') || { v: 1, game: null, updated: 0 }, games: LS.get('games') || [], db: null, base: null, sync: 'local' };
 const writers = {};
 // Bản 2: mặc định chữ Hán trên quân (người dùng yêu cầu 2026-12-15)
-function migrate(p) { if ((p.v || 1) < 2) { p.labels = 'han'; p.v = 2; return true; } return false; }
-const MIG0 = migrate(S.prog);
+// Bản 3 (cập nhật 2): hệ cấp A1-B5. Lưu bản sao tiến độ cũ trước khi chuyển.
+function migrate(p) {
+  let ch = false;
+  if ((p.v || 1) < 2) { p.labels = 'han'; p.v = 2; ch = true; }
+  if (p.v < 3) {
+    const bak = JSON.parse(JSON.stringify(p)); LS.set('prog_v2_backup', bak); S.backupV2 = bak;
+    p.lv = p.lv || {}; p.log = p.log || []; p.perf = p.perf || {};
+    const ch2 = CH[1].steps.every((st, i) => st.k !== 'ex' || (p.done || {})['2-' + i]) || (p.quiz || {})[2] >= 0.8;
+    if (ch2 || (p.level || 1) >= 2) for (const id of ['A1', 'A2']) if (!p.lv[id]) { p.lv[id] = { at: Date.now(), how: 'migrate' }; p.log.unshift({ t: Date.now(), lv: id, dev: DEV, how: 'migrate' }); }
+    p.v = 3; ch = true;
+  }
+  return ch;
+}
+// Gộp tiến độ từ máy khác: giữ mọi cấp đã mở và toàn bộ nhật ký mở khóa (cấp cao hơn thắng).
+function mergeProg(remote, local) {
+  if (remote.resetAt && remote.resetAt > (local.updated || 0)) { remote.perf = Object.assign({}, local.perf || {}, remote.perf || {}); return remote; }
+  const lv = Object.assign({}, local.lv || {}, remote.lv || {});
+  const seen = new Set(), log = [...(remote.log || []), ...(local.log || [])].filter(x => { const k = x.t + x.lv; if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => b.t - a.t);
+  const perf = Object.assign({}, local.perf || {}, remote.perf || {});
+  return Object.assign(remote, { lv, log, perf });
+}
+
+// Máy này mới hơn kho: vẫn giữ cấp đã mở, nhật ký và số đo của máy khác trước khi ghi đè.
+function unionInto(local, remote) { if (local.resetAt && local.resetAt > (remote.updated || 0)) { local.perf = Object.assign({}, remote.perf || {}, local.perf || {}); return; } const m = mergeProg(JSON.parse(JSON.stringify(local)), remote); local.lv = Object.assign({}, remote.lv || {}, local.lv || {}); local.log = m.log; local.perf = Object.assign({}, remote.perf || {}, local.perf || {}); for (const k of ['done', 'quiz', 'at', 'puzzles']) local[k] = Object.assign({}, remote[k] || {}, local[k] || {}); }
 function setSync(s) { S.sync = s; $('#sync').textContent = 'Lưu trên máy này'; }
 function queueWrite(name, data) {
   if (!S.db) return;
@@ -119,13 +147,26 @@ function devLabel() {
   return os + ' · ' + app;
 }
 const DEV = devLabel();
+const MIG0 = migrate(S.prog);
 function saveProg() { S.prog.dev = DEV; S.prog.updated = Date.now(); LS.set('prog', S.prog); queueWrite('progress', S.prog); }
 function saveCur() { S.cur.dev = DEV; S.cur.updated = Date.now(); LS.set('cur', S.cur); queueWrite('current', S.cur); }
 function saveGameRecord(rec) {
   S.games.unshift(rec); S.games = S.games.slice(0, 200); LS.set('games', S.games);
-  if (S.db) S.db.doc(S.base + '/' + rec.id).set(rec).catch(() => setSync('offline'));
+  pushGame(rec);
+}
+// Ván đã xong: ghi vào kho, mất mạng thì thử lại sau (ván vẫn lưu trên máy này).
+function pushGame(rec, n = 0) {
+  if (!S.db) return;
+  S.db.doc(S.base + '/' + rec.id).set(rec).then(() => { if (S.sync === 'offline') setSync('synced'); }).catch(() => { setSync('offline'); if (n < 30) setTimeout(() => pushGame(rec, n + 1), Math.min(60000, 3000 * (n + 1))); });
 }
 /* Bản offline: không kết nối mạng, mọi dữ liệu nằm trong bộ nhớ của máy này. */
+// Lần đầu mở khi có mạng: tự tải và cất não máy Pikafish để sau này chơi không cần mạng.
+function autoFetchEngine() {
+  if (!navigator.onLine) return;
+  try { const r = indexedDB.open('xq-engine', 1); r.onupgradeneeded = () => r.result.createObjectStore('f');
+    r.onsuccess = () => { try { const q = r.result.transaction('f').objectStore('f').count('pikafish-2024-08-31'); q.onsuccess = () => { if (!q.result) setTimeout(() => pfStart(), 1500); }; } catch (e) {} };
+  } catch (e) {}
+}
 function keepStorage() { try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {} }
 function backupData() { return { app: 'hoc-co-tuong', v: 1, at: Date.now(), dev: DEV, prog: S.prog, cur: S.cur, games: S.games }; }
 function backupName() { const d = new Date(), p = n => String(n).padStart(2, '0'); return `co-tuong-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`; }
@@ -208,12 +249,11 @@ function mountBoard(host, o, onTap) {
 const TABS = [['learn', 'Học'], ['play', 'Chơi với máy'], ['puz', 'Thế cờ'], ['hist', 'Ván đã chơi'], ['help', 'Hướng dẫn']];
 S.tab = 'learn';
 function chapterPassed(n) { return (S.prog.quiz[n] || 0) >= 0.8; }
-function canPlay() { return S.prog.unlockAll || chapterPassed(2); }
-function canCompete() { return S.prog.unlockAll || chapterPassed(4); }
 function renderNav() { $('#nav').innerHTML = TABS.map(([k, t]) => `<button data-tab="${k}" aria-current="${S.tab === k}">${t}</button>`).join(''); }
 $('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (busyTask() && S.tab === 'play' && b.dataset.tab !== 'play') {} S.tab = b.dataset.tab; S.view = null; render(); });
 function busyTask() { return S.tab === 'play' && S.thinking; }
 function render() {
+  checkLevels();
   renderNav();
   const m = $('#main');
   if (S.tab === 'learn') return S.view ? S.view() : learnHome(m);
@@ -233,7 +273,7 @@ function learnHome(m) {
   m.innerHTML = `<div class="panel"><h2>Học từ đầu</h2><p class="lead">5 chương, học theo thứ tự. Mỗi chương có bài tập phải làm đúng mới qua, và bài kiểm tra cuối chương: đạt 80% thì mở chương sau.</p>
   <div class="chlist">${CH.map(ch => { const n = ch.steps.length, d = Object.keys(S.prog.done).filter(k => k.startsWith(ch.id + '-')).length, q = S.prog.quiz[ch.id], un = chUnlocked(ch.id);
     return `<button class="ch" data-ch="${ch.id}" ${un ? '' : 'disabled'}><span class="mute">Chương ${ch.id}</span><b>${esc(ch.title)}</b><span class="mute">${un ? (q != null ? 'Kiểm tra: ' + Math.round(q * 100) + '%' + (q >= .8 ? ' · Đạt' : ' · Chưa đạt') : d + '/' + n + ' bước') : 'Học xong chương ' + (ch.id - 1) + ' để mở'}</span><div class="bar"><i style="width:${Math.round(100 * Math.min(1, d / n))}%"></i></div></button>`; }).join('')}</div>
-  <p class="mute">Học xong chương 2 sẽ mở "Chơi với máy" (tự chơi). Học xong chương 4 sẽ mở thi đấu theo cấp và "Thế cờ".</p></div>`;
+  <p class="mute">Làm xong 35 bài tập chương 2 sẽ mở "Chơi với máy" cấp A1 và A2. Đạt kiểm tra chương 4 là một điều kiện để lên A4.</p></div>`;
   m.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => openChapter(+b.dataset.ch, S.prog.at[b.dataset.ch] || 0));
 }
 function openChapter(n, step) { S.view = () => runStep(n, step); S.prog.at[n] = step; render(); }
@@ -451,161 +491,528 @@ function placeTask(done) {
 }
 
 /* ---------------- Chơi với máy ---------------- */
-let G = null; // { game, mode, level, human, usedHelp, mistakes, chase }
+/* ---------------- Máy Pikafish (chạy nền) ---------------- */
+const PHONE = /iPhone|iPad|Android/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+const GT = PHONE ? 500 : 300, AT = PHONE ? 300 : 200;
+const PFE = { w: null, st: 'idle', got: 0, total: 22758893, err: '', q: Promise.resolve(), id: 0, cb: {}, restarted: false, info: null, ready: null };
+const FILES = 'abcdefghi', U = i => FILES[i % 9] + Math.floor(i / 9), UI = s => (s.charCodeAt(0) - 97) + 9 * (+s[1]);
+const PFL = { K: 'k', A: 'a', E: 'b', H: 'n', R: 'r', C: 'c', P: 'p' };
+function fenOf(b, s) {
+  const rows = [];
+  for (let r = 10; r >= 1; r--) { let row = '', e = 0; for (let c = 1; c <= 9; c++) { const p = b[I(c, r)]; if (!p) { e++; continue; } if (e) { row += e; e = 0; } const ch = PFL[p[1]]; row += p[0] === 'r' ? ch.toUpperCase() : ch; } if (e) row += e; rows.push(row); }
+  return rows.join('/') + ' ' + (s === 'r' ? 'w' : 'b');
+}
+function pfPaint() { const el = $('#pfst'); if (el) el.innerHTML = pfStatusHTML(); }
+function pfStatusHTML() {
+  if (PFE.st === 'loading') { const p = Math.round(100 * PFE.got / PFE.total); return `<div class="msg">Đang tải bộ não của máy Pikafish: ${(PFE.got / 1048576).toFixed(1).replace('.', ',')}/${(PFE.total / 1048576).toFixed(1).replace('.', ',')} MB (chỉ lần đầu trên máy này)<div class="bar"><i style="width:${p}%"></i></div></div>`; }
+  if (PFE.st === 'failed') return `<div class="msg bad">Máy Pikafish không chạy được trên thiết bị này (${esc(PFE.err)}). Ván dùng máy dự phòng và không tính lên cấp.</div>`;
+  return '';
+}
+// Kiểm tra (không đọc cả tệp) xem não máy đã được cất trong bộ nhớ của thiết bị này chưa.
+function pfCheckStored() {
+  if (PFE.stored != null || PFE.checking) return; PFE.checking = true;
+  const done = v => { PFE.stored = v; PFE.checking = false; if (S.tab === 'help' && PFE.st === 'idle') render(); };
+  try { const r = indexedDB.open('xq-engine', 1); r.onupgradeneeded = () => r.result.createObjectStore('f');
+    r.onsuccess = () => { try { const q = r.result.transaction('f').objectStore('f').count('pikafish-2024-08-31'); q.onsuccess = () => done(q.result > 0); q.onerror = () => done(false); } catch (e) { done(false); } };
+    r.onerror = () => done(false); } catch (e) { done(false); }
+}
+function perfNote(k, v) { const p = S.prog.perf || (S.prog.perf = {}); const d = p[DEV] || (p[DEV] = {}); d[k] = v; d.at = Date.now(); }
+function pfStart() {
+  if (PFE.st === 'ready' || PFE.st === 'loading') return PFE.ready;
+  if (PFE.st === 'failed') return Promise.resolve(false);
+  PFE.st = 'loading'; PFE.err = ''; pfPaint();
+  PFE.ready = new Promise(ok => {
+    let w;
+    const fail = msg => { PFE.st = 'failed'; PFE.err = msg; Object.values(PFE.cb).forEach(c => c.no(new Error(msg))); PFE.cb = {}; try { w && w.terminate(); } catch (e) {} PFE.w = null; pfPaint(); ok(false); };
+    try { w = new Worker('engine-worker.js'); } catch (e) { fail('trình duyệt không cho chạy máy nền'); return; }
+    PFE.w = w;
+    w.onmessage = e => {
+      const m = e.data;
+      if (m.type === 'progress') { PFE.got = m.got; PFE.total = m.total; pfPaint(); }
+      else if (m.type === 'ready') { PFE.st = 'ready'; PFE.stored = !!m.cached || PFE.stored; PFE.info = m; perfNote(m.from === 'net' ? 'loadNet' : 'loadCache', { net: m.msNet, init: m.msInit, cached: m.cached }); saveProg(); pfPaint(); ok(true); }
+      else if (m.type === 'out') { const c = PFE.cb[m.id]; delete PFE.cb[m.id]; c && c.ok(m); }
+      else if (m.type === 'error') { if (m.id != null && PFE.cb[m.id]) { const c = PFE.cb[m.id]; delete PFE.cb[m.id]; c.no(new Error(m.msg)); } else fail(m.msg); }
+    };
+    w.onerror = e => { e.preventDefault && e.preventDefault(); fail(e.message || 'lỗi máy nền'); };
+    w.postMessage({ type: 'init', hash: PHONE ? 32 : 64 });
+  });
+  return PFE.ready;
+}
+function pfKill(why) {
+  try { PFE.w.terminate(); } catch (e) {}
+  PFE.w = null; Object.values(PFE.cb).forEach(c => c.no(new Error(why))); PFE.cb = {};
+  if (!PFE.restarted) { PFE.restarted = true; PFE.st = 'idle'; } else { PFE.st = 'failed'; PFE.err = why; }
+}
+function pfRun(cmds, ms) {
+  const job = PFE.q.then(async () => {
+    if (!(await pfStart())) throw new Error(PFE.err || 'Pikafish chưa sẵn sàng');
+    return new Promise((ok, no) => {
+      const id = ++PFE.id;
+      const t = setTimeout(() => { delete PFE.cb[id]; pfKill('máy không trả lời'); no(new Error('timeout')); }, ms);
+      PFE.cb[id] = { ok: m => { clearTimeout(t); ok(m.out); }, no: e => { clearTimeout(t); no(e); } };
+      PFE.w.postMessage({ type: 'cmd', id, cmds });
+    });
+  });
+  PFE.q = job.catch(() => {});
+  return job;
+}
+function parseInfo(out) {
+  const by = {};
+  for (const l of out) { const m = l.match(/ multipv (\d+) score (cp|mate) (-?\d+).* pv (.+)$/); if (m) { const cp = m[2] === 'cp' ? +m[3] : null, mate = m[2] === 'mate' ? +m[3] : null; by[m[1]] = { k: +m[1], cp, mate, val: mate == null ? cp : mate > 0 ? 30000 - mate : -30000 - mate, pv: m[4].split(' ') }; } }
+  return Object.values(by).sort((a, b) => a.k - b.k);
+}
+const mvOf = s => s && s.length >= 4 ? [UI(s.slice(0, 2)), UI(s.slice(2, 4))] : null;
+async function pfSearch(start, moves, o) {
+  const t0 = Date.now();
+  const cmds = ['setoption name MultiPV value ' + (o.mpv || 1), o.fen ? 'position fen ' + o.fen : 'position fen ' + fenOf(X.parse(start || X.START), 'r') + (moves.length ? ' moves ' + moves.map(m => U(m[0]) + U(m[1])).join(' ') : ''), o.depth ? 'go depth ' + o.depth : 'go movetime ' + o.ms];
+  const out = await pfRun(cmds, (o.ms || 4000) + 10000);
+  const L = parseInfo(out), bm = (out.find(l => l.startsWith('bestmove')) || '').split(' ')[1];
+  return { L, best: bm && bm !== '(none)' ? mvOf(bm) : null, ms: Date.now() - t0 };
+}
+const pfReady = () => PFE.st === 'ready';
+
+/* ---------------- Cấp độ ---------------- */
+const lvById = id => LV.find(l => l.id === id);
+const lvIdx = id => LV.findIndex(l => l.id === id);
+function ch2ExDone(p) { const ch = CH[1]; return ch.steps.every((s, i) => s.k !== 'ex' || (p.done || {})['2-' + i]); }
+function lvOpen(id) { return !!(S.prog.lv || {})[id]; }
+function canPlay() { return LV.some(l => lvOpen(l.id)); }
+function canCompete() { return S.prog.unlockAll || chapterPassed(4); }
+function openLevel(id, how) {
+  if (lvOpen(id)) return false;
+  S.prog.lv = S.prog.lv || {}; S.prog.log = S.prog.log || [];
+  S.prog.lv[id] = { at: Date.now(), how };
+  S.prog.log.unshift({ t: Date.now(), lv: id, dev: DEV, how });
+  S.prog.log = S.prog.log.slice(0, 200);
+  return true;
+}
+function lvGames(id) { return S.games.filter(g => !g.hidden && g.ts > (S.prog.resetAt || 0) && g.mode === 'compete' && g.lv === id && g.engine !== 'fallback').sort((a, b) => b.ts - a.ts); }
+function lvWins(id) {
+  const L = lvById(id); if (!L.need) return { w: 0, n: 0 };
+  const gs = lvGames(id).slice(0, L.need[1]);
+  return { w: gs.filter(g => g.result === 'win' && (!L.clean || !g.illegal)).length, n: gs.length };
+}
+function lvTotalWins(id) { return lvGames(id).filter(g => g.result === 'win').length; }
+function checkLevels() {
+  let ch = false, opened = [];
+  if (ch2ExDone(S.prog) || chapterPassed(2)) { for (const id of ['A1', 'A2']) if (openLevel(id, 'cond')) { ch = true; opened.push(id); } }
+  for (let i = 1; i < LV.length - 1; i++) {
+    const L = LV[i], N = LV[i + 1];
+    if (!L.need || !lvOpen(L.id) || lvOpen(N.id)) continue;
+    const { w } = lvWins(L.id);
+    if (w >= L.need[0] && (!N.needCh4 || chapterPassed(4))) { openLevel(N.id, 'cond'); ch = true; opened.push(N.id); }
+  }
+  if (ch) saveProg();
+  return opened;
+}
+function lvColor(L) { if (L.color === 'r') return 'r'; return lvGames(L.id).length % 2 ? 'b' : 'r'; }
+function needText(L) {
+  if (!L.need) return L.id === 'B5' ? 'Cấp cao nhất.' : 'Không cần thắng: chơi để làm quen cách đi.';
+  const { w, n } = lvWins(L.id), nx = LV[lvIdx(L.id) + 1];
+  return `Lên ${nx.id}: thắng ${L.need[0]} trong ${L.need[1]} ván Thi đấu gần nhất${L.clean ? ', ván thắng không có lần thử nước sai luật' : ''}${nx.needCh4 ? ', và đạt kiểm tra chương 4' : ''}. Hiện: ${w} thắng / ${n} ván.`;
+}
+function hintAllowed(L) { if (!L.hint) return false; if (L.hint === 'until3') return lvTotalWins(L.id) < 3; return true; }
+function gradeOn() { const L = lvById(G.lv); return L.grp === 'A' ? true : !!S.prog.gradeB; }
+
+/* ---------------- Máy theo cấp ---------------- */
+function jsLevelMove(b, s, id, g) {
+  const L = X.legal(b, s), pick = a => a[Math.floor(Math.random() * a.length)];
+  const val = m => b[m[1]] ? X.VAL[b[m[1]][1]] : 0, chk = m => X.inCheck(X.apply(b, m[0], m[1]), X.opp(s));
+  const best = a => { const top = Math.max(...a.map(val)); return pick(a.filter(m => val(m) === top)); };
+  const caps = L.filter(m => b[m[1]]);
+  if (id === 'A1') { const q = L.filter(m => !b[m[1]] && !chk(m)); return pick(q.length ? q : L); }
+  if (id === 'A2') return caps.length ? best(caps) : pick(L);
+  // A3: chiếu bí nếu có; chiếu nếu quân chiếu không bị ăn (không quá 3 nước chiếu liền); không thì ăn quân; tránh để quân vừa đi bị ăn
+  const mates = L.filter(m => X.isMate(X.apply(b, m[0], m[1]), X.opp(s))); if (mates.length) return pick(mates);
+  const safe = m => { const n = X.apply(b, m[0], m[1]); return !X.attackedBy(n, m[1], X.opp(s)) || val(m) >= X.VAL[b[m[0]][1]]; };
+  let run = 0; if (g) for (let i = g.moves.length - 2; i >= 0 && g.moves[i].chk; i -= 2) run++;
+  const ch = run < 3 ? L.filter(m => chk(m) && safe(m)) : []; if (ch.length) return pick(ch);
+  if (caps.length) { const sc = caps.filter(safe); return best(sc.length ? sc : caps); }
+  const q = L.filter(safe); return pick(q.length ? q : L);
+}
+function yieldPick(r, L) {
+  const ls = r.L.filter(x => x.pv && x.pv.length); if (!ls.length) return r.best;
+  const top = ls[0]; if (top.mate != null && top.mate > 0) return mvOf(top.pv[0]);
+  const ok = ls.filter(x => x.val >= top.val - (L.margin || 0) && !(x.mate != null && x.mate < 0));
+  const c = ok.length ? ok : [top];
+  return mvOf(c[Math.floor(Math.random() * c.length)].pv[0]);
+}
+const legalMv = (b, s, m) => m && b[m[0]] && b[m[0]][0] === s && X.legalFrom(b, m[0]).includes(m[1]);
+async function machineMove(g) {
+  const L = lvById(G.lv);
+  if (L.eng === 'js') return jsLevelMove(g.board, g.turn, L.id, g);
+  if (G.engine !== 'fallback') {
+    try {
+      const r = await pfSearch(G.start, g.moves.map(m => [m.f, m.t]), { mpv: L.mpv, ms: L.ms });
+      const m = yieldPick(r, L);
+      if (r.L[0]) G.eval = -r.L[0].val;
+      const pf = S.prog.perf && S.prog.perf[DEV] && S.prog.perf[DEV].moves || {}; const a = pf[L.id] || [0, 0]; pf[L.id] = [a[0] + r.ms, a[1] + 1]; perfNote('moves', pf); saveProg();
+      if (legalMv(g.board, g.turn, m)) return m;
+      throw new Error('nước không hợp lệ');
+    } catch (e) {
+      G.engine = 'fallback'; G.fbWhy = PFE.err || String(e.message || e);
+      if (PFE.st !== 'failed') fb(`Máy Pikafish gặp lỗi (${esc(G.fbWhy)}). Ván này dùng máy dự phòng và <b>không tính lên cấp</b>.`, 'bad');
+    }
+  }
+  await new Promise(r => setTimeout(r, 30));
+  return X.chooseMove(g.board.slice(), g.turn, 5);
+}
+
+/* ---------------- Ván đang chơi ---------------- */
+let G = null;
 function gameFromCur() {
   const c = S.cur.game; if (!c) return null;
   try {
     const g = X.newGame(c.start, c.startTurn || 'r');
     for (const [f, t] of c.moves) { if (!X.legalFrom(g.board, f).includes(t) || g.board[f][0] !== g.turn) throw 0; X.play(g, f, t); }
-    return { game: g, mode: c.mode, level: c.level, human: c.human, usedHelp: !!c.usedHelp, mistakes: c.mistakes || [], start: c.start, id: c.id };
+    if (!c.lv) return null; // ván của bản cũ (cấp 1-5) không mở lại được trong hệ cấp mới
+    return { game: g, mode: c.mode, lv: c.lv, human: c.human, hints: c.hints || 0, undos: c.undos || 0, mistakes: c.mistakes || [], illegal: c.illegal || 0, grades: c.grades || [], engine: c.engine, start: c.start, id: c.id };
   } catch (e) { return null; }
 }
 function persistGame() {
-  if (!G) { S.cur = { v: 1, game: null, updated: S.cur.updated }; saveCur(); return; }
-  S.cur = { v: 1, game: { id: G.id, start: G.start, startTurn: 'r', moves: G.game.moves.map(m => [m.f, m.t]), mode: G.mode, level: G.level, human: G.human, usedHelp: G.usedHelp, mistakes: G.mistakes.slice(-30) }, updated: S.cur.updated };
+  if (!G) { S.cur = { v: 3, game: null, updated: S.cur.updated }; saveCur(); return; }
+  S.cur = { v: 3, game: { id: G.id, start: G.start, startTurn: 'r', moves: G.game.moves.map(m => [m.f, m.t]), mode: G.mode, lv: G.lv, human: G.human, hints: G.hints, undos: G.undos, illegal: G.illegal, engine: G.engine, mistakes: G.mistakes.slice(-30), grades: G.grades.slice(-60) }, updated: S.cur.updated };
   saveCur();
 }
-function adoptRemoteGame() {
-  if (S.thinking) return;
-  const g = gameFromCur(); G = g; if (S.tab === 'play') render();
+function adoptRemoteGame() { if (S.thinking) return; G = gameFromCur(); if (S.tab === 'play') render(); }
+function newGame(mode, id, human) {
+  const L = lvById(id);
+  G = { game: X.newGame(), mode, lv: id, human, hints: 0, undos: 0, mistakes: [], illegal: 0, grades: [], engine: L.eng === 'js' ? 'js' : 'pikafish', start: X.START, id: 'g' + Date.now() + Math.random().toString(36).slice(2, 6) };
+  S.sel = null; S.marks = []; S.hint = null; S.pre = null; persistGame(); render();
+  if (L.eng === 'pf' || L.grp === 'A' || S.prog.gradeB) pfStart().then(ok => { if (ok) pfRun(['ucinewgame', 'isready'], 15000).catch(() => {}); if (G && G.game.moves.length === 0) render(); });
+  maybeAI();
 }
-function compColor(level) { if (level <= 3) return 'r'; const n = S.games.filter(g => g.mode === 'compete' && g.level === level).length; return n % 2 ? 'b' : 'r'; }
-function newGame(mode, level, human) {
-  G = { game: X.newGame(), mode, level, human, usedHelp: false, mistakes: [], start: X.START, id: 'g' + Date.now() + Math.random().toString(36).slice(2, 6) };
-  S.sel = null; S.marks = []; S.hint = null; persistGame(); render(); maybeAI();
-}
+function threats(b, s) { const o = []; for (let i = 0; i < 90; i++) if (b[i] && b[i][0] === s && b[i][1] !== 'K' && X.attackedBy(b, i, X.opp(s))) o.push(i); return o; }
 function playView(m) {
-  if (!canPlay()) { m.innerHTML = `<div class="panel"><h2>Chơi với máy</h2><p class="lead">Mục này mở khi bạn đạt bài kiểm tra chương 2 (cách đi của từng quân).</p><p class="mute">Nếu bạn đã biết chơi, vào "Hướng dẫn" để mở khóa tất cả.</p></div>`; return; }
   if (!G) G = gameFromCur();
   if (!G) return playSetup(m);
-  const g = G.game, L = LEVELS[G.level - 1], flip = G.human === 'b';
-  const need = L.need, wins = S.prog.wins[G.level] || 0;
+  const g = G.game, L = lvById(G.lv), flip = G.human === 'b', over = !!g.result;
+  const undoLeft = L.undo === Infinity ? Infinity : L.undo - G.undos;
+  const thr = L.warn && g.turn === G.human && !over ? threats(g.board, G.human) : [];
   m.innerHTML = `<div class="wrap"><div class="boardbox" id="bd"></div><div class="panel">
-    <p class="mute">${G.mode === 'compete' ? 'Thi đấu' : 'Tự chơi'} · Cấp ${G.level}: ${L.name} · Bạn cầm ${SIDE[G.human]}</p>
-    <h2 id="st"></h2><div id="fb"></div>
-    <div class="row"><button id="bH">Gợi ý</button><button id="bU">Đi lại</button><button id="bD">Xin hòa</button><button id="bR">Xin thua</button><button id="bN">Ván mới</button></div>
-    ${G.mode === 'compete' && need ? `<p class="mute">Thắng ${wins}/${need} ván để lên cấp ${G.level + 1}.${G.level >= 4 ? ' Ở cấp này, ván có dùng gợi ý hoặc đi lại không được tính.' : ''}</p>` : ''}
-    <p class="mute">${L.how} Hồi không ăn quân: ${Math.floor(g.noCap / 2)}/60.</p>
+    <p class="mute">${G.mode === 'compete' ? 'Thi đấu' : 'Tự chơi'} · ${L.id}: ${L.name} · Bạn cầm ${SIDE[G.human]}${G.engine === 'fallback' ? ' · máy dự phòng (không tính)' : ''}</p>
+    <h2 id="st"></h2><div id="pfst">${pfStatusHTML()}</div><div id="fb"></div><div id="gr"></div>
+    ${L.bar ? `<div id="ev"></div>` : ''}
+    ${thr.length ? `<div class="msg">Quân của bạn đang bị đe dọa: ${thr.map(i => VN[g.board[i][1]] + ' ' + X.sqName(i)).join(', ')}.</div>` : ''}
+    <div class="row">${L.hint ? `<button id="bH">Gợi ý</button>` : ''}${L.undo ? `<button id="bU">Đi lại${undoLeft !== Infinity ? ' (còn ' + Math.max(0, undoLeft) + ')' : ''}</button>` : ''}<button id="bD">Xin hòa</button><button id="bR">Xin thua</button><button id="bN">Ván mới</button></div>
+    ${L.grp === 'B' ? `<label class="row" style="align-items:center"><input type="checkbox" id="gB" ${S.prog.gradeB ? 'checked' : ''} style="width:22px;height:22px"> Chấm từng nước của tôi</label>` : ''}
+    ${G.mode === 'compete' ? `<p class="mute">${esc(needText(L))}</p>` : ''}
+    <p class="mute">${esc(L.how)} Hồi không ăn quân: ${Math.floor(g.noCap / 2)}/60.</p>
     <h3>Biên bản</h3><div class="moves" id="mv"></div>
     ${G.mistakes.length ? `<h3>Nước sai luật bạn đã thử</h3><ul class="mute">${G.mistakes.slice(-5).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
   </div></div>`;
-  drawPlay();
-  $('#mv').innerHTML = `<ol>${g.moves.map(mv => `<li>${SIDE[mv.p[0]]}: ${VN[mv.p[1]]} ${X.sqName(mv.f)} → ${X.sqName(mv.t)}${mv.cap ? ', ăn ' + VN[mv.cap[1]] : ''}${mv.chk ? ' (chiếu)' : ''}</li>`).join('')}</ol>`; $('#mv').scrollTop = 1e6;
-  const over = !!g.result;
-  $('#st').textContent = over ? resultText(g.result, G.human) : S.thinking ? 'Máy đang nghĩ…' : g.turn === G.human ? (X.inCheck(g.board, g.turn) ? 'Bạn đang bị chiếu!' : 'Đến lượt bạn') : 'Lượt máy';
-  $('#bH').disabled = $('#bU').disabled = $('#bD').disabled = $('#bR').disabled = over || S.thinking;
-  $('#bH').onclick = () => { const h = X.hint(g.board, G.human); G.usedHelp = true; S.hint = h.m; persistGame(); drawPlay(); fb(`Gợi ý: ${VN[g.board[h.m[0]][1]]} ${X.sqName(h.m[0])} → ${X.sqName(h.m[1])}. ${esc(h.why)}`, ''); };
-  $('#bU').onclick = () => { X.undo(g); if (g.turn !== G.human) X.undo(g); G.usedHelp = true; S.sel = null; S.hint = null; persistGame(); render(); };
-  $('#bD').onclick = () => { const ev = evalFor(g.board, X.opp(G.human)); if (ev <= 50) { g.result = { winner: null, reason: 'draw' }; endGame(); } else fb('Máy không đồng ý hòa vì nó đang hơn.', 'bad'); };
+  drawPlay(thr);
+  const gk = {}; G.grades.forEach(x => gk[x.k] = x);
+  $('#mv').innerHTML = `<ol>${g.moves.map((mv, k) => `<li>${SIDE[mv.p[0]]}: ${VN[mv.p[1]]} ${X.sqName(mv.f)} → ${X.sqName(mv.t)}${mv.cap ? ', ăn ' + VN[mv.cap[1]] : ''}${mv.chk ? ' (chiếu)' : ''}${gk[k] ? ` <span class="pill">${gk[k].lab}</span>` : ''}</li>`).join('')}</ol>`; $('#mv').scrollTop = 1e6;
+  const lastG = G.grades[G.grades.length - 1];
+  if (lastG && lastG.k === g.moves.length - 1 || lastG && lastG.k === g.moves.length - 2) $('#gr').innerHTML = `<div class="msg ${lastG.lab === 'yếu' ? 'bad' : lastG.lab === 'tốt' ? 'good' : ''}"><b>Nước vừa rồi của bạn: ${lastG.lab}</b>${lastG.loss >= 5000 ? ' (có thể mất cả ván)' : lastG.loss >= 50 ? ' (mất khoảng ' + lastG.loss + ' điểm)' : ''}. ${esc(lastG.txt || '')}</div>`;
+  if (L.bar && G.eval != null) { const v = Math.max(-1000, Math.min(1000, G.eval)), p = 50 + v / 20; $('#ev').innerHTML = `<p class="mute">Điểm thế cờ: ${G.eval > 0 ? '+' : ''}${(G.eval / 100).toFixed(1).replace('.', ',')} Tốt ${G.eval >= 0 ? 'cho bạn' : 'cho máy'}</p><div class="bar"><i style="width:${p}%"></i></div>`; }
+  $('#st').textContent = over ? resultText(g.result, G.human) : S.thinking ? 'Máy đang nghĩ…' : S.grading ? 'Đang chấm nước của bạn…' : g.turn === G.human ? (X.inCheck(g.board, g.turn) ? 'Bạn đang bị chiếu!' : 'Đến lượt bạn') : 'Lượt máy';
+  const busy = over || S.thinking || S.grading;
+  if ($('#bH')) { $('#bH').disabled = busy || !hintAllowed(L); if (!hintAllowed(L) && L.hint) $('#bH').title = 'Đã tắt sau 3 ván thắng ở cấp này'; $('#bH').onclick = doHint; }
+  if ($('#bU')) { $('#bU').disabled = busy || undoLeft <= 0 || g.moves.length < 2; $('#bU').onclick = () => { if (g.turn === G.human) { X.undo(g); X.undo(g); } else X.undo(g); G.undos++; G.grades = G.grades.filter(x => x.k < g.moves.length); S.sel = null; S.hint = null; S.pre = null; persistGame(); render(); prefetch(); }; }
+  $('#bD').disabled = $('#bR').disabled = busy;
+  if ($('#gB')) $('#gB').onchange = e => { S.prog.gradeB = e.target.checked; saveProg(); if (S.prog.gradeB) pfStart(); };
+  $('#bD').onclick = () => { const ev = G.eval != null ? -G.eval : evalFor(g.board, X.opp(G.human)); if (ev <= 50) { g.result = { winner: null, reason: 'draw' }; endGame(); } else fb('Máy không đồng ý hòa vì nó đang hơn.', 'bad'); };
   $('#bR').onclick = () => dialog('<p>Bạn chắc chắn muốn xin thua ván này?</p>', [{ t: 'Không' }, { t: 'Xin thua', pri: 1, fn: () => { g.result = { winner: X.opp(G.human), reason: 'resign' }; endGame(); } }]);
-  $('#bN').onclick = () => { if (over) { G = null; persistGame(); render(); } else dialog('<p>Bỏ ván đang chơi để chơi ván mới? Ván này sẽ không được lưu kết quả.</p>', [{ t: 'Chơi tiếp' }, { t: 'Ván mới', pri: 1, fn: () => { G = null; persistGame(); render(); } }]); };
+  $('#bN').onclick = () => {
+    if (over) { G = null; persistGame(); render(); return; }
+    if (G.mode === 'compete' && g.moves.length) dialog('<p>Bỏ dở ván Thi đấu sẽ <b>tính là thua</b>. Vẫn bỏ?</p>', [{ t: 'Chơi tiếp' }, { t: 'Bỏ ván (tính thua)', pri: 1, fn: () => { g.result = { winner: X.opp(G.human), reason: 'abandon' }; endGame(); } }]);
+    else dialog('<p>Bỏ ván đang chơi để chơi ván mới? Ván Tự chơi này không được lưu.</p>', [{ t: 'Chơi tiếp' }, { t: 'Ván mới', pri: 1, fn: () => { G = null; persistGame(); render(); } }]);
+  };
+  if (!over && g.turn === G.human && !S.thinking) prefetch();
 }
 function evalFor(b, s) { let v = 0; for (let i = 0; i < 90; i++) if (b[i] && b[i][1] !== 'K') v += (b[i][0] === s ? 1 : -1) * X.VAL[b[i][1]] * 100; return v; }
-function drawPlay() {
+function drawPlay(thr) {
   const g = G.game, last = g.moves.length ? [g.moves[g.moves.length - 1].f, g.moves[g.moves.length - 1].t] : [];
   const chk = X.inCheck(g.board, g.turn) ? X.kingIdx(g.board, g.turn) : undefined;
-  mountBoard($('#bd'), { board: g.board, flip: G.human === 'b', sel: S.sel, dots: S.sel != null ? X.legalFrom(g.board, S.sel) : [], marks: S.marks || [], last, check: chk, arrows: S.hint ? [S.hint] : [] }, playTap);
+  mountBoard($('#bd'), { board: g.board, flip: G.human === 'b', sel: S.sel, dots: S.sel != null ? X.legalFrom(g.board, S.sel) : [], marks: (S.marks && S.marks.length ? S.marks : thr) || [], last, check: chk, arrows: S.hint ? [S.hint] : [] }, playTap);
+}
+// Tính sẵn nước tốt nhất trong lúc người chơi suy nghĩ (để chấm nước và gợi ý)
+function prefetch() {
+  if (!G || G.game.result || G.game.turn !== G.human || !pfReady() || !(gradeOn() || (lvById(G.lv).eng === 'pf' && hintAllowed(lvById(G.lv))))) return;
+  const k = G.game.moves.length; if (S.pre && S.pre.k === k && S.pre.id === G.id) return;
+  S.pre = { k, id: G.id, p: pfSearch(G.start, G.game.moves.map(m => [m.f, m.t]), { mpv: 1, ms: GT }).catch(() => null) };
+}
+async function doHint() {
+  const g = G.game, L = lvById(G.lv); let h = null;
+  if (L.eng === 'pf' && pfReady()) {
+    prefetch(); const r = S.pre && await S.pre.p;
+    if (r && legalMv(g.board, g.turn, r.best)) { const n = X.apply(g.board, r.best[0], r.best[1]); h = { m: r.best, why: X.isMate(n, X.opp(g.turn)) ? 'Nước này chiếu bí!' : g.board[r.best[1]] ? 'Ăn ' + VN[g.board[r.best[1]][1]] + '.' : X.inCheck(n, X.opp(g.turn)) ? 'Chiếu Tướng đối phương.' : 'Nước tốt nhất máy Pikafish tìm được.' }; }
+  }
+  if (!h) h = X.hint(g.board, G.human);
+  G.hints++; S.hint = h.m; persistGame(); drawPlay();
+  fb(`Gợi ý: ${VN[g.board[h.m[0]][1]]} ${X.sqName(h.m[0])} → ${X.sqName(h.m[1])}. ${esc(h.why)}`, '');
 }
 function playTap(i) {
-  const g = G.game; if (g.result || S.thinking || g.turn !== G.human) return;
+  const g = G.game; if (g.result || S.thinking || S.grading || g.turn !== G.human) return;
   const p = g.board[i];
   if (p && p[0] === G.human) { S.sel = i; S.marks = []; drawPlay(); return; }
   if (S.sel == null) return;
   const r = X.explain(g.board, S.sel, i, G.human);
-  if (!r.ok) { S.marks = r.mark || []; G.mistakes.push(`${VN[g.board[S.sel][1]]} ${X.sqName(S.sel)} → ${X.sqName(i)}: ${r.msg}`); fb('Nước này sai luật: ' + esc(r.msg), 'bad'); persistGame(); drawPlay(); return; }
-  const f = S.sel; S.sel = null; S.marks = []; S.hint = null;
+  if (!r.ok) { S.marks = r.mark || []; G.illegal++; G.mistakes.push(`${VN[g.board[S.sel][1]]} ${X.sqName(S.sel)} → ${X.sqName(i)}: ${r.msg}`); fb('Nước này sai luật: ' + esc(r.msg), 'bad'); persistGame(); drawPlay(); return; }
+  const f = S.sel, bPre = g.board.slice(); S.sel = null; S.marks = []; S.hint = null;
   X.play(g, f, i); persistGame();
   if (g.result) return endGame();
-  const cw = X.chaseWarning(g); render();
-  if (cw) fb(`Nhắc: bạn đang đuổi mãi ${VN[cw.victim[1]]} bằng ${VN[cw.piece[1]]}. Trong thi đấu, đuổi mãi quân không được bảo vệ là phạm luật.`, '');
-  maybeAI();
+  const cw = X.chaseWarning(g);
+  const go = () => { render(); if (cw) fb(`Nhắc: bạn đang đuổi mãi ${VN[cw.victim[1]]} bằng ${VN[cw.piece[1]]}. Trong thi đấu, đuổi mãi quân không được bảo vệ là phạm luật.`, ''); maybeAI(); };
+  if (gradeOn() && pfReady()) { S.grading = true; render(); gradeMove(g, g.moves.length - 1, bPre, [f, i]).finally(() => { S.grading = false; go(); }); }
+  else go();
+}
+async function gradeMove(g, k, bPre, mv) {
+  try {
+    const mvs = g.moves.map(m => [m.f, m.t]), id = G.id;
+    const pre = (S.pre && S.pre.k === k && S.pre.id === id && await S.pre.p) || await pfSearch(G.start, mvs.slice(0, k), { mpv: 1, ms: GT });
+    const post = await pfSearch(G.start, mvs.slice(0, k + 1), { mpv: 1, ms: GT });
+    if (!G || G.id !== id || !pre || !pre.L[0]) return;
+    const before = pre.L[0].val, after = post.L[0] ? -post.L[0].val : before;
+    const same = pre.best && pre.best[0] === mv[0] && pre.best[1] === mv[1];
+    const loss = same ? 0 : Math.max(0, Math.min(9999, before - after));
+    let lab = loss < 50 ? 'tốt' : loss <= 150 ? 'bình thường' : 'yếu';
+    let txt = lab === 'tốt' ? (same ? 'Đúng nước máy chọn.' : 'Gần bằng nước tốt nhất.') : lossWhy(bPre, g.board, pre, post, loss, G.human);
+    const P = pre.L[0], Q = post.L[0], nowMate = X.isMate(g.board, X.opp(G.human));
+    if (!same && !nowMate && P.mate > 0 && Q && Q.mate != null && Q.mate < 0 && -Q.mate + 1 > P.mate) {
+      lab = 'bình thường';
+      txt = `${P.mate > 1 ? 'Có cách chiếu bí nhanh hơn (trong ' + P.mate + ' nước)' : 'Có nước chiếu bí ngay'}: ${VN[bPre[pre.best[0]][1]]} ${X.sqName(pre.best[0])} → ${X.sqName(pre.best[1])}. Nước của bạn vẫn thắng nhưng chậm hơn.`;
+    }
+    G.grades.push({ k, loss, lab, best: pre.best, txt }); G.eval = after; persistGame();
+  } catch (e) {}
+}
+function lossWhy(bPre, bPost, pre, post, loss, s) {
+  const best = pre.best, P = pre.L[0], Q = post.L[0];
+  const nm = m => m && bPre[m[0]] ? `${VN[bPre[m[0]][1]]} ${X.sqName(m[0])} → ${X.sqName(m[1])}` : '';
+  if (P && P.mate > 0 && !(Q && Q.mate != null && Q.mate < 0)) return `Có nước chiếu bí${P.mate > 1 ? ' trong ' + P.mate + ' nước' : ''}: ${nm(best)}.`;
+  if (Q && Q.mate > 0 && !(P && P.mate != null && P.mate < 0)) return `Nước này cho máy chiếu bí trong ${Q.mate} nước.`;
+  let worst = null; const o = X.opp(s);
+  for (const m of X.legal(bPost, o)) { const v = bPost[m[1]]; if (!v || v[0] !== s || v[1] === 'K') continue; const a = X.apply(bPost, m[0], m[1]); if (!X.legal(a, s).some(r => r[1] === m[1]) && (!worst || X.VAL[v[1]] > X.VAL[worst.p[1]])) worst = { p: v, sq: m[1] }; }
+  if (worst && X.VAL[worst.p[1]] >= 2) return `${VN[worst.p[1]]} ${X.sqName(worst.sq)} bị bỏ trống, đối phương ăn được mà không mất gì.`;
+  if (best && bPre[best[1]]) return `Nên ăn ${VN[bPre[best[1]][1]]} ở ${X.sqName(best[1])}: ${nm(best)}.`;
+  return `Thế cờ giảm khoảng ${loss} điểm (${loss <= 150 ? 'gần bằng 1 Tốt' : 'khoảng ' + (loss / 100).toFixed(1).replace('.', ',') + ' Tốt'}). Nước nên đi: ${nm(best)}.`;
 }
 function maybeAI() {
-  const g = G && G.game; if (!g || g.result || g.turn === G.human) return;
+  const g = G && G.game; if (!g || g.result || g.turn === G.human || S.thinking) return;
+  const L = lvById(G.lv);
   S.thinking = true; render();
-  setTimeout(() => {
-    const mv = X.chooseMove(g.board.slice(), g.turn, G.level); S.thinking = false;
+  (async () => {
+    if (L.eng === 'pf' && G.engine !== 'fallback' && !pfReady()) await pfStart();
+    await new Promise(r => setTimeout(r, L.eng === 'js' ? 380 : 10));
+    const mv = await machineMove(g); S.thinking = false;
     if (!G || G.game !== g) return;
     X.play(g, mv[0], mv[1]); persistGame();
     if (g.result) return endGame();
-    render();
-  }, 380);
+    const keep = $('#fb') ? $('#fb').innerHTML : ''; render(); if (G.engine === 'fallback' && keep) $('#fb').innerHTML = keep;
+  })();
 }
 function endGame() {
-  const g = G.game, r = g.result, res = r.winner ? (r.winner === G.human ? 'win' : 'loss') : 'draw';
-  const rec = { type: 'game', id: G.id, ts: Date.now(), mode: G.mode, level: G.level, human: G.human, result: res, reason: r.reason, start: G.start, moves: g.moves.map(m => [m.f, m.t]), usedHelp: G.usedHelp, mistakes: G.mistakes.slice(-30) };
+  const g = G.game, r = g.result, res = r.winner ? (r.winner === G.human ? 'win' : 'loss') : 'draw', L = lvById(G.lv);
+  const rec = { type: 'game', v: 3, id: G.id, ts: Date.now(), mode: G.mode, lv: G.lv, grp: L.grp, engine: G.engine, human: G.human, result: res, reason: r.reason, start: G.start, moves: g.moves.map(m => [m.f, m.t]), hints: G.hints, undos: G.undos, illegal: G.illegal, mistakes: G.mistakes.slice(-30), grades: G.grades.map(x => [x.k, x.loss]), dev: DEV };
   saveGameRecord(rec);
-  let up = '';
-  if (G.mode === 'compete' && res === 'win' && !(G.level >= 4 && G.usedHelp)) {
-    const w = (S.prog.wins[G.level] || 0) + 1; S.prog.wins[G.level] = w; const need = LEVELS[G.level - 1].need;
-    if (need && w >= need && S.prog.level === G.level) { S.prog.level = G.level + 1; up = ` Chúc mừng, bạn đã mở cấp ${G.level + 1}!`; }
-    saveProg();
-  }
+  const opened = G.mode === 'compete' ? checkLevels() : [];
+  let up = opened.length ? ` Chúc mừng, bạn đã mở cấp ${opened.join(', ')}!` : '';
+  if (G.mode === 'compete' && G.engine === 'fallback') up += ' Ván này dùng máy dự phòng nên không tính lên cấp.';
+  if (G.mode === 'compete' && L.clean && res === 'win' && G.illegal) up += ' Ván thắng có lần thử nước sai luật nên không tính lên cấp.';
   G.done = true; const keep = G; G = null; persistGame(); G = keep; render();
-  dialog(`<h3 style="margin-top:0">${esc(resultText(r, G.human))}</h3><p>${up || (G.mistakes.length ? 'Bạn đã thử ' + G.mistakes.length + ' nước sai luật trong ván, xem ở cột bên phải.' : '')}</p>`, [{ t: 'Xem lại bàn cờ' }, { t: 'Ván mới', pri: 1, fn: () => { G = null; render(); } }]);
+  dialog(`<h3 style="margin-top:0">${esc(resultText(r, G.human))}</h3><p>${up || (G.mistakes.length ? 'Bạn đã thử ' + G.mistakes.length + ' nước sai luật trong ván, xem ở cột bên phải.' : '')}</p>`, [{ t: 'Xem lại bàn cờ' }, { t: 'Phân tích ván', fn: () => { S.tab = 'hist'; S.view = () => replayGame(rec, true); G = null; render(); } }, { t: 'Ván mới', pri: 1, fn: () => { G = null; render(); } }]);
+}
+function unlockAsk(id) {
+  dialog(`<p>Mở khóa cấp <b>${id}</b> mà không cần đạt điều kiện? Việc mở khóa được ghi vào nhật ký (ngày giờ, thiết bị).</p>`, [{ t: 'Không' }, { t: 'Mở khóa', pri: 1, fn: () => { openLevel(id, 'button'); saveProg(); render(); } }]);
 }
 function playSetup(m) {
-  const lv = S.prog.unlockAll ? 5 : S.prog.level, comp = canCompete();
+  checkLevels();
+  const grp = S.grp || (LV.filter(l => lvOpen(l.id)).some(l => l.grp === 'B') ? 'B' : 'A');
+  const comp = canCompete() || true;
   m.innerHTML = `<div class="wrap"><div class="boardbox" id="bd"></div><div class="panel"><h2>Ván mới</h2>
-    <h3>Thi đấu theo cấp</h3>${comp ? `<p class="mute">Bạn đang ở cấp ${S.prog.level}. Thắng đủ số ván để lên cấp.</p><div class="opts">${LEVELS.map(L => `<button data-c="${L.n}" ${L.n > lv ? 'disabled' : ''}><b>Cấp ${L.n}: ${L.name}</b><br><span class="mute">${L.how} ${L.need ? 'Lên cấp: thắng ' + L.need + ' ván (đã thắng ' + (S.prog.wins[L.n] || 0) + ').' : 'Cấp cao nhất · đã thắng ' + (S.prog.wins[L.n] || 0) + ' ván.'} Bạn cầm ${SIDE[compColor(L.n)]}.</span></button>`).join('')}</div>` : '<p class="mute">Mở khi bạn đạt bài kiểm tra chương 4.</p>'}
-    <h3>Tự chơi (không tính lên cấp)</h3><div class="row"><select id="sl">${LEVELS.map(L => `<option value="${L.n}" ${L.n > Math.max(1, lv) ? 'disabled' : ''}>Cấp ${L.n}: ${L.name}</option>`).join('')}</select><select id="sc"><option value="r">Tôi cầm Đỏ (đi trước)</option><option value="b">Tôi cầm Đen</option></select><button class="pri" id="sp">Bắt đầu</button></div>
+    <div class="row" role="tablist"><button data-g="A" aria-pressed="${grp === 'A'}" class="${grp === 'A' ? 'pri' : ''}">Nhóm A: người mới</button><button data-g="B" aria-pressed="${grp === 'B'}" class="${grp === 'B' ? 'pri' : ''}">Nhóm B: đã biết chơi</button></div>
+    <div id="pfst">${pfStatusHTML()}</div>
+    ${canPlay() ? '' : '<div class="msg">Cấp A1 và A2 tự mở khi bạn làm xong 35 bài tập của chương 2 (cách đi của từng quân). Nếu đã biết chơi, bấm <b>Mở khóa</b> ở cấp bạn muốn.</div>'}
+    <h3>Thi đấu theo cấp</h3><p class="mute">Ván Thi đấu được tính để lên cấp. Bỏ dở ván Thi đấu tính là thua.</p>
+    <div class="opts">${LV.filter(L => L.grp === grp).map(L => { const op = lvOpen(L.id); return `<div class="ch"><b>${L.id}: ${esc(L.name)}</b><span class="mute">${esc(L.how)} Bạn cầm ${L.color === 'r' ? 'Đỏ' : 'Đỏ và Đen xen kẽ (ván này: ' + SIDE[lvColor(L)] + ')'}.<br>${esc(needText(L))}</span><div class="row">${op ? `<button class="pri" data-c="${L.id}">Thi đấu ${L.id}</button>` : `<button data-u="${L.id}">Mở khóa</button><span class="mute">${esc(L.open)}</span>`}</div></div>`; }).join('')}</div>
+    ${canPlay() ? `<h3>Tự chơi (không tính lên cấp)</h3><div class="row"><select id="sl">${LV.filter(l => lvOpen(l.id)).map(L => `<option value="${L.id}">${L.id}: ${esc(L.name)}</option>`).join('')}</select><select id="sc"><option value="r">Tôi cầm Đỏ (đi trước)</option><option value="b">Tôi cầm Đen</option></select><button class="pri" id="sp">Bắt đầu</button></div>` : ''}
+    <p class="mute">Không có cấp nào đảm bảo tương ứng một mức Elo; tên cấp chỉ để so với nhau.</p>
   </div></div>`;
   mountBoard($('#bd'), { board: X.parse(X.START) }, () => {});
-  m.querySelectorAll('[data-c]').forEach(b => b.onclick = () => newGame('compete', +b.dataset.c, compColor(+b.dataset.c)));
-  $('#sp').onclick = () => newGame('free', +$('#sl').value, $('#sc').value);
+  m.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { S.grp = b.dataset.g; render(); });
+  m.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { const L = lvById(b.dataset.c); newGame('compete', L.id, lvColor(L)); });
+  m.querySelectorAll('[data-u]').forEach(b => b.onclick = () => unlockAsk(b.dataset.u));
+  if ($('#sp')) $('#sp').onclick = () => newGame('free', $('#sl').value, $('#sc').value);
 }
 
-/* ---------------- Khu thế cờ ---------------- */
-const PZ = [['L1', 'Ăn quân không bị ăn lại'], ['L2', 'Chiếu bí 1 nước bằng Xe'], ['L3', 'Chiếu bí 1 nước, nhiều loại quân'], ['L4', 'Chiếu bí 2 nước'], ['L5', 'Chiếu bí 2 nước, thế khó hơn']];
+/* ---------------- Khu thế cờ (theo cấp) ---------------- */
+const PZS = [
+  { lv: 'A1', t: 'Đi quân đến đúng chỗ (35 bài tập chương 2)', sets: ['EX'] },
+  { lv: 'A2', t: 'Ăn quân không bị ăn lại', sets: ['L1'] },
+  { lv: 'A3', t: 'Chiếu bí 1 nước', sets: ['L2', 'L3'] },
+  { lv: 'A4', t: 'Chiếu bí 2 nước', sets: ['L4'] },
+  { lv: 'A5', t: 'Chiếu bí 2 nước, thế khó hơn', sets: ['L5'] },
+  { lv: 'B1', t: 'Chiếu bí 3 nước', sets: ['B1'] },
+  { lv: 'B2', t: 'Chiếu bí 4 nước', sets: ['B2'] },
+  { lv: 'B3', t: 'Chiếu bí 5 nước', sets: ['B3'] },
+  { lv: 'B4', t: 'Tìm nước thắng quân', sets: ['B4'] },
+  { lv: 'B5', t: 'Chiếu bí 6 đến 7 nước', sets: ['B5'] }
+];
+const pzList = s => s === 'EX' ? D.ex : (D.bank[s] || (D.bankB || {})[s] || []);
 function puzzleHome(m) {
-  if (!canCompete()) { m.innerHTML = `<div class="panel"><h2>Thế cờ</h2><p class="lead">Mục này mở khi bạn đạt bài kiểm tra chương 4 (chiếu và chiếu bí).</p></div>`; return; }
-  m.innerHTML = `<div class="panel"><h2>Luyện thế cờ</h2><p class="lead">Mỗi cấp 6 thế. Đỏ luôn đi trước. Đáp án đều đã được máy kiểm tra.</p>${PZ.map(([k, t], li) => `<h3>Cấp ${li + 1}: ${t}</h3><div class="row">${D.bank[k].map((_, i) => `<button data-p="${k}" data-i="${i}">${S.prog.puzzles[k + '-' + i] ? '✓ ' : ''}Thế ${i + 1}</button>`).join('')}</div>`).join('')}</div>`;
+  m.innerHTML = `<div class="panel"><h2>Luyện thế cờ</h2><p class="lead">Mỗi cấp có bộ thế riêng, mở cùng lúc với cấp đó. Đỏ luôn đi trước. Đáp án đều đã được máy kiểm tra.</p>${PZS.map(z => { const op = lvOpen(z.lv); return `<h3>${z.lv}: ${esc(z.t)}</h3>${op ? z.sets.map(s => `<div class="row">${pzList(s).map((_, i) => `<button data-p="${s}" data-i="${i}">${S.prog.puzzles[s + '-' + i] ? '✓ ' : ''}${s === 'EX' ? 'Bài ' : 'Thế '}${i + 1}</button>`).join('')}</div>`).join('') : `<p class="mute">Mở khi bạn mở cấp ${z.lv}.</p>`}`; }).join('')}</div>`;
   m.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { S.view = () => puzzleOne(b.dataset.p, +b.dataset.i); render(); });
 }
 function puzzleOne(k, i) {
-  const m = $('#main'), li = PZ.findIndex(p => p[0] === k);
-  m.innerHTML = `<div class="wrap"><div class="boardbox" id="bd"></div><div class="panel"><p class="mute"><a href="#" id="back">← Danh sách thế cờ</a></p><h2>Cấp ${li + 1} · Thế ${i + 1}</h2><div id="body"></div><div id="fb"></div><div class="row" id="nav2"><button id="nx" class="pri">Thế tiếp →</button></div></div></div>`;
+  const m = $('#main'), z = PZS.find(z => z.sets.includes(k)), list = pzList(k);
+  m.innerHTML = `<div class="wrap"><div class="boardbox" id="bd"></div><div class="panel"><p class="mute"><a href="#" id="back">← Danh sách thế cờ</a></p><h2>${z.lv} · ${k === 'EX' ? 'Bài' : 'Thế'} ${i + 1}</h2><div id="pfst"></div><div id="body"></div><div id="fb"></div><div class="row" id="nav2"><button id="nx" class="pri">Tiếp →</button></div></div></div>`;
   $('#back').onclick = e => { e.preventDefault(); S.view = null; render(); };
-  $('#nx').onclick = () => { let nk = k, ni = i + 1; if (ni >= D.bank[k].length) { nk = PZ[(li + 1) % PZ.length][0]; ni = 0; } S.view = () => puzzleOne(nk, ni); render(); };
-  puzzle(k, i, $('#body'), $('#bd'), (ok, gave) => { if (ok && !gave) { S.prog.puzzles[k + '-' + i] = true; saveProg(); } });
+  $('#nx').onclick = () => { let nk = k, ni = i + 1; if (ni >= list.length) { const all = PZS.filter(q => lvOpen(q.lv)).flatMap(q => q.sets), j = all.indexOf(k); nk = all[(j + 1) % all.length]; ni = 0; } S.view = () => puzzleOne(nk, ni); render(); };
+  const done = (ok, gave) => { if (ok && !gave) { S.prog.puzzles[k + '-' + i] = true; saveProg(); } };
+  if (k === 'EX') exercise(D.ex[i], () => done(true), $('#body'), $('#bd'));
+  else if (k[0] === 'B') puzzleB(list[i], $('#body'), $('#bd'), done);
+  else puzzle(k, i, $('#body'), $('#bd'), done);
+}
+// Thế nhóm B: chiếu bí nhiều nước hoặc thắng quân. Đường chính lưu sẵn (đã kiểm bằng Pikafish và luật app);
+// nếu bạn đi khác đường chính, Pikafish (khi đã tải) kiểm xem nước đó còn ép được chiếu bí không.
+function puzzleB(P, body, bd, cb) {
+  const b0 = X.parse(P.pos); let b = b0.slice(), sel = null, j = 0, onLine = true, last = [], hist = [], stop = false;
+  const n = P.n, line = P.line.map(mvOf);
+  body.innerHTML = `<p class="lead">${n ? `Đỏ đi. <b>Chiếu bí trong ${n} nước</b> (tính nước của Đỏ). Đen sẽ đỡ bằng cách tốt nhất.` : 'Đỏ đi. Tìm <b>nước thắng quân</b>: sau nước này, Đỏ ăn được quân mà Đen không đỡ được.'}</p><div class="row"><button id="pzR">Bắt đầu lại</button><button id="pzA">Xem đáp án</button></div><p class="mute">${pfReady() ? '' : 'Mẹo: khi bộ não Pikafish đã tải, bạn có thể đi khác đáp án mà vẫn được chấm đúng nếu nước đó cũng thắng.'}</p>`;
+  if (!pfReady() && PFE.st === 'idle') pfStart();
+  const draw = mk => mountBoard(bd, { board: b, sel, dots: sel != null ? X.legalFrom(b, sel) : [], marks: mk || [], last }, tap);
+    async function tap(i) {
+    if (stop) return;
+    if (b[i] && b[i][0] === 'r') { sel = i; draw(); return; }
+    if (sel == null) { fb('Chạm vào một quân Đỏ trước.', 'bad'); return; }
+    const r = X.explain(b, sel, i, 'r'); if (!r.ok) { fb('Nước này sai luật: ' + esc(r.msg), 'bad'); draw(r.mark); return; }
+    const mv = [sel, i], nb = X.apply(b, sel, i); sel = null;
+    const exp = onLine && line[2 * j], same = exp && exp[0] === mv[0] && exp[1] === mv[1];
+    if (n && j === n - 1) { if (X.isMate(nb, 'b')) { b = nb; last = mv; stop = true; draw(); fb('Đúng! Chiếu bí.', 'good'); cb(true); } else { fb('Chưa đúng. Nước này chưa chiếu bí. Thử lại nhé.', 'bad'); draw([i]); } return; }
+    let reply = null, okMove = same;
+    if (!same && pfReady()) {
+      stop = true; fb('Đang kiểm nước của bạn…', '');
+      try {
+        const res = await pfSearch(P.pos2 || null, [], { mpv: 1, ms: 1200, fen: fenOf(nb, 'b') });
+        const t = res.L[0];
+        if (n) okMove = t && t.mate != null && t.mate < 0 && -t.mate <= n - j - 1;
+        else okMove = t && -t.val >= (P.cp || 250) - 80;
+        reply = res.best;
+      } catch (e) { okMove = false; }
+      stop = false;
+    }
+    if (!okMove) { fb(n ? `Chưa đúng. Sau nước này Đen thoát được, hoặc không bị bí trong ${n - j - 1} nước còn lại. Thử lại nhé.` : 'Chưa đúng. Nước này không thắng được quân. Thử lại nhé.', 'bad'); draw([i]); return; }
+    if (!n) { b = nb; last = mv; stop = true; draw(); const rest = P.line.slice(1).map(mvOf).filter(Boolean); fb(`Đúng! Đường đi chính: ${pvText(b0, P.line)}.`, 'good'); cb(true); return; }
+    if (!same) onLine = false;
+    if (!reply) reply = line[2 * j + 1];
+    if (!legalMv(nb, 'b', reply)) { fb('Không tìm được nước đỡ của Đen; thử lại.', 'bad'); return; }
+    b = X.apply(nb, reply[0], reply[1]); last = reply; j++; draw();
+    fb(`Tốt! Đen đỡ bằng ${VN[b[reply[1]][1]]} ${X.sqName(reply[0])} → ${X.sqName(reply[1])}. Còn ${n - j} nước để chiếu bí.`, 'good');
+  }
+  $('#pzR').onclick = () => { b = b0.slice(); sel = null; j = 0; onLine = true; last = []; stop = false; draw(); $('#fb').innerHTML = ''; };
+  $('#pzA').onclick = () => { stop = true; mountBoard(bd, { board: b0, arrows: [line[0]] }, () => {}); fb(`Đáp án: ${pvText(b0, P.line)}.`, ''); cb(false, true); };
+  draw();
+}
+function pvText(b0, pv) {
+  let b = b0.slice(); const o = [];
+  for (const s of pv) { const m = mvOf(s); if (!m || !b[m[0]]) break; o.push(`${SIDE[b[m[0]][0]]} ${VN[b[m[0]][1]]} ${X.sqName(m[0])} → ${X.sqName(m[1])}`); b = X.apply(b, m[0], m[1]); }
+  return o.join('; ');
 }
 
-/* ---------------- Ván đã chơi ---------------- */
+/* ---------------- Ván đã chơi và phân tích ---------------- */
+const lvLabel = g => g.lv ? g.lv : 'cấp cũ ' + (+g.level || 1);
 function histView(m) {
-  const gs = S.games;
-  m.innerHTML = `<div class="panel"><h2>Ván đã chơi</h2>${gs.length ? `<table class="hist"><thead><tr><th>Ngày</th><th>Chế độ</th><th>Kết quả</th><th>Số nước</th><th></th></tr></thead><tbody>${gs.map((g, i) => `<tr><td>${esc(new Date(+g.ts).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }))}</td><td>${g.mode === 'compete' ? 'Thi đấu' : 'Tự chơi'} cấp ${+g.level}</td><td>${{ win: 'Thắng', loss: 'Thua', draw: 'Hòa' }[g.result] || ''} <span class="mute">(${esc(END[g.reason] || '')})</span></td><td>${(g.moves || []).length}</td><td><button data-g="${i}">Xem lại</button></td></tr>`).join('')}</tbody></table>` : '<p class="lead">Chưa có ván nào. Chơi xong một ván, kết quả sẽ hiện ở đây.</p>'}</div>`;
+  const gs = S.games.filter(g => !g.hidden);
+  m.innerHTML = `<div class="panel"><h2>Ván đã chơi</h2>${gs.length ? `<table class="hist stack"><thead><tr><th>Ngày</th><th>Chế độ</th><th>Kết quả</th><th>Số nước</th><th></th></tr></thead><tbody>${gs.map((g, i) => `<tr><td>${esc(new Date(+g.ts).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }))}</td><td>${g.mode === 'compete' ? 'Thi đấu' : 'Tự chơi'} ${esc(lvLabel(g))}${g.engine === 'fallback' ? ' <span class="pill">máy dự phòng</span>' : ''}</td><td>${{ win: 'Thắng', loss: 'Thua', draw: 'Hòa' }[g.result] || ''} <span class="mute">(${esc(END[g.reason] || '')})</span>${g.analysis ? ' <span class="pill">đã phân tích</span>' : ''}</td><td>${(g.moves || []).length}</td><td><button data-g="${i}">Xem lại</button></td></tr>`).join('')}</tbody></table>` : '<p class="lead">Chưa có ván nào. Chơi xong một ván, kết quả sẽ hiện ở đây.</p>'}</div>`;
   m.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { S.view = () => replayGame(gs[+b.dataset.g]); render(); });
 }
-function replayGame(rec) {
+async function analyzeGame(rec, onProg) {
+  const g = X.newGame(rec.start || X.START), mv = rec.moves || [], sc = [];
+  const boards = [g.board.slice()], turns = [g.turn];
+  for (const [f, t] of mv) { X.play(g, f, t); boards.push(g.board.slice()); turns.push(g.turn); }
+  for (let k = 0; k <= mv.length; k++) {
+    if (!X.legal(boards[k], turns[k]).length) sc[k] = { L: [{ val: -30000 }], best: null };
+    else if (!(turns[k] === rec.human || (k > 0 && turns[k - 1] === rec.human))) sc[k] = null;
+    else sc[k] = await pfSearch(rec.start, mv.slice(0, k), { mpv: 2, ms: AT });
+    onProg(k / mv.length);
+  }
+  const items = [];
+  for (let k = 0; k < mv.length; k++) {
+    if (turns[k] !== rec.human || !sc[k] || !sc[k].L[0]) continue;
+    const before = sc[k].L[0].val, after = sc[k + 1] && sc[k + 1].L[0] ? -sc[k + 1].L[0].val : before;
+    const bst = sc[k].best, same = bst && bst[0] === mv[k][0] && bst[1] === mv[k][1];
+    const loss = same ? 0 : Math.max(0, Math.min(9999, before - after));
+    const good = same && sc[k].L[1] && before - sc[k].L[1].val > 150 && Math.abs(before) < 20000;
+    items.push([k, loss, bst ? bst[0] : -1, bst ? bst[1] : -1, good ? 1 : 0]);
+  }
+  return { v: 1, ms: AT, dev: DEV, items };
+}
+function replayGame(rec, autoAnalyze) {
   const m = $('#main'), g = X.newGame(rec.start || X.START), states = [{ b: g.board.slice(), last: [] }];
   try { (rec.moves || []).forEach(([f, t]) => { X.play(g, f, t); const mv = g.moves[g.moves.length - 1]; states.push({ b: g.board.slice(), last: [f, t], txt: `${SIDE[mv.p[0]]}: ${VN[mv.p[1]]} ${X.sqName(f)} → ${X.sqName(t)}${mv.chk ? ' (chiếu)' : ''}` }); }); } catch (e) {}
-  let k = states.length - 1;
-  m.innerHTML = `<div class="wrap"><div class="boardbox" id="bd"></div><div class="panel"><p class="mute"><a href="#" id="back">← Danh sách ván</a></p><h2>${{ win: 'Thắng', loss: 'Thua', draw: 'Hòa' }[rec.result] || ''} · ${rec.mode === 'compete' ? 'Thi đấu' : 'Tự chơi'} cấp ${+rec.level}</h2><p class="mute">Kết thúc do ${esc(END[rec.reason] || '')}. Bạn cầm ${SIDE[rec.human] || ''}.</p><div class="row"><button id="r0">⇤ Đầu</button><button id="rb">← Lùi</button><button id="rn">Tiếp →</button><button id="r9">Cuối ⇥</button></div><p id="rt"></p>${(rec.mistakes || []).length ? `<h3>Nước sai luật đã thử</h3><ul class="mute">${rec.mistakes.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div></div>`;
+  let k = states.length - 1, arrow = null;
+  m.innerHTML = `<div class="wrap"><div class="boardbox" id="bd"></div><div class="panel"><p class="mute"><a href="#" id="back">← Danh sách ván</a></p><h2>${{ win: 'Thắng', loss: 'Thua', draw: 'Hòa' }[rec.result] || ''} · ${rec.mode === 'compete' ? 'Thi đấu' : 'Tự chơi'} ${esc(lvLabel(rec))}</h2><p class="mute">Kết thúc do ${esc(END[rec.reason] || '')}. Bạn cầm ${SIDE[rec.human] || ''}.${rec.lv ? ` Gợi ý: ${+rec.hints || 0} lần · đi lại: ${+rec.undos || 0} lần · thử nước sai luật: ${+rec.illegal || 0} lần.` : ''}</p><div class="row"><button id="r0">⇤ Đầu</button><button id="rb">← Lùi</button><button id="rn">Tiếp →</button><button id="r9">Cuối ⇥</button></div><p id="rt"></p><div id="an"></div><div id="pfst"></div>${(rec.mistakes || []).length ? `<h3>Nước sai luật đã thử</h3><ul class="mute">${rec.mistakes.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div></div>`;
   $('#back').onclick = e => { e.preventDefault(); S.view = null; render(); };
-  const show = () => { mountBoard($('#bd'), { board: states[k].b, last: states[k].last, flip: rec.human === 'b' }, () => {}); $('#rt').textContent = k ? `Nước ${k}/${states.length - 1}: ${states[k].txt}` : 'Thế ban đầu'; };
-  $('#r0').onclick = () => { k = 0; show(); }; $('#rb').onclick = () => { k = Math.max(0, k - 1); show(); }; $('#rn').onclick = () => { k = Math.min(states.length - 1, k + 1); show(); }; $('#r9').onclick = () => { k = states.length - 1; show(); };
-  show();
+  const show = () => { mountBoard($('#bd'), { board: states[k].b, last: states[k].last, flip: rec.human === 'b', arrows: arrow ? [arrow] : [] }, () => {}); $('#rt').textContent = k ? `Nước ${k}/${states.length - 1}: ${states[k].txt}` : 'Thế ban đầu'; };
+  const go = n => { k = Math.max(0, Math.min(states.length - 1, n)); arrow = null; show(); };
+  $('#r0').onclick = () => go(0); $('#rb').onclick = () => go(k - 1); $('#rn').onclick = () => go(k + 1); $('#r9').onclick = () => go(states.length - 1);
+  const paintAn = () => {
+    const A = rec.analysis, box = $('#an'); if (!box) return;
+    if (!A) { box.innerHTML = `<h3>Phân tích ván</h3><p class="mute">Pikafish chấm lại từng nước của bạn (khoảng ${Math.round((rec.moves || []).length * AT / 1000 + 2)} giây).</p><div class="row"><button class="pri" id="anB">Phân tích ván</button></div>`; $('#anB').onclick = run; return; }
+    const it = A.items, big = it.filter(x => x[1] > 300).sort((a, b) => b[1] - a[1]).slice(0, 3), good = it.filter(x => x[4]);
+    const col = l => l < 50 ? 'var(--ok)' : l <= 150 ? '#d39b00' : 'var(--red)';
+    const mvTxt = x => `nước ${x[0] + 1}: ${states[x[0] + 1].txt}`;
+    box.innerHTML = `<h3>Phân tích ván</h3><p class="mute">${it.filter(x => x[1] < 50).length} nước tốt, ${it.filter(x => x[1] >= 50 && x[1] <= 150).length} bình thường, ${it.filter(x => x[1] > 150).length} yếu. Bấm một ô màu để xem nước đó.</p>
+      <div style="display:flex;gap:2px;flex-wrap:wrap">${it.map(x => `<button data-k="${x[0]}" title="Nước ${x[0] + 1}" style="min-height:28px;width:22px;padding:0;background:${col(x[1])};border:0"></button>`).join('')}</div>
+      <h3>Sai lầm lớn nhất</h3>${big.length ? `<ul>${big.map(x => `<li><a href="#" data-k="${x[0]}">${esc(mvTxt(x))}</a>: mất khoảng ${x[1] >= 5000 ? 'cả ván (liên quan chiếu bí)' : x[1] + ' điểm'}${x[2] >= 0 ? '. Nên đi ' + esc(VN[states[x[0]].b[x[2]] ? states[x[0]].b[x[2]][1] : 'P'] + ' ' + X.sqName(x[2]) + ' → ' + X.sqName(x[3])) : ''}.</li>`).join('')}</ul>` : '<p class="mute">Không có nước nào mất trên 300 điểm.</p>'}
+      <h3>Nước hay</h3>${good.length ? `<ul>${good.map(x => `<li><a href="#" data-k="${x[0]}">${esc(mvTxt(x))}</a>: đúng nước duy nhất tốt.</li>`).join('')}</ul>` : '<p class="mute">Chưa có nước nào là "nước duy nhất tốt" trong ván này.</p>'}`;
+    box.querySelectorAll('[data-k]').forEach(el => el.onclick = e => { e.preventDefault(); const x = it.find(y => y[0] === +el.dataset.k); k = x[0]; arrow = x[2] >= 0 ? [x[2], x[3]] : null; show(); $('#rt').textContent = `Trước nước ${x[0] + 1}. Bạn đã đi: ${states[x[0] + 1].txt}. Mũi tên: nước Pikafish chọn.`; });
+  };
+  async function run() {
+    const box = $('#an'); box.innerHTML = '<h3>Phân tích ván</h3><p id="anp">Đang chuẩn bị máy…</p>';
+    if (!(await pfStart())) { box.innerHTML = '<h3>Phân tích ván</h3><div class="msg bad">Không chạy được máy Pikafish trên thiết bị này nên chưa phân tích được.</div>'; return; }
+    try {
+      const t0 = Date.now();
+      const A = await analyzeGame(rec, p => { const el = $('#anp'); if (el) el.textContent = `Đang phân tích: ${Math.round(p * 100)}%`; });
+      A.took = Date.now() - t0; perfNote('analysis', [A.took, (rec.moves || []).length]);
+      rec.analysis = A; const i = S.games.findIndex(x => x.id === rec.id); if (i >= 0) S.games[i] = rec; LS.set('games', S.games);
+      if (S.db) S.db.doc(S.base + '/' + rec.id).set(rec).catch(() => setSync('offline'));
+      saveProg(); paintAn();
+    } catch (e) { box.innerHTML = '<h3>Phân tích ván</h3><div class="msg bad">Phân tích bị dừng: ' + esc(e.message || e) + '</div>'; }
+  }
+  show(); paintAn(); if (autoAnalyze && !rec.analysis) run();
 }
 
 /* ---------------- Hướng dẫn ---------------- */
 function helpView(m) {
+  pfCheckStored();
+  const pf = (S.prog.perf || {})[DEV] || {}, sec = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' giây';
+  const mv = pf.moves || {};
   m.innerHTML = `<div class="panel guide"><h2>Hướng dẫn sử dụng</h2>
   <ol><li><b>Học</b>: bấm Chương 1, đọc rồi bấm <b>Tiếp →</b>. Ở bài tập, chạm vào quân rồi chạm vào điểm muốn đi. Đi sai luật, ứng dụng nói lý do và khoanh đỏ chỗ gây lỗi.</li>
   <li>Cuối mỗi chương là bài <b>kiểm tra</b>: đúng từ 80% là mở chương sau.</li>
-  <li><b>Chơi với máy</b> (mở sau chương 2): chọn cấp, chạm quân để thấy chấm xanh là chỗ đi được. Có nút Gợi ý, Đi lại, Xin hòa, Xin thua.</li>
-  <li><b>Thế cờ</b> (mở sau chương 4): bài chiếu bí và ăn quân theo 5 cấp.</li>
+  <li><b>Chơi với máy</b>: mở cấp A1 và A2 khi xong 35 bài tập chương 2. Chạm quân để thấy chấm xanh là chỗ đi được.</li>
+  <li><b>Thế cờ</b>: mỗi cấp có bộ thế riêng, mở cùng cấp đó.</li>
   <li><b>Tự lưu</b>: mỗi nước đi đều được lưu. Đóng ứng dụng rồi mở lại, ván cờ hiện đúng chỗ đang chơi. Ứng dụng chạy không cần mạng; mỗi máy giữ tiến độ riêng.</li></ol>
+  <h3>Cách chọn cấp và đổi nhóm</h3>
+  <p><b>Nhóm A (A1 đến A5)</b> dành cho người mới: có gợi ý, có đi lại, máy chấm từng nước của bạn. A1 đến A3 là máy đơn giản để tập cách đi, ăn quân và chiếu. Từ A4, đối thủ là máy <b>Pikafish</b> được "nhường" bớt: nó chọn ngẫu nhiên trong vài nước tốt nhất.</p>
+  <p><b>Nhóm B (B1 đến B5)</b> dành cho người đã biết chơi: không gợi ý, không đi lại, máy nghĩ lâu hơn và nhường ít dần tới không nhường. Bạn có thể bật chấm nước nếu muốn.</p>
+  <p>Mỗi cấp lên được khi thắng đủ số ván Thi đấu gần nhất (xem ở từng cấp). Nếu đã biết chơi, dùng nút <b>Mở khóa</b> ở cấp đó; việc mở khóa được ghi vào nhật ký bên dưới. Tên cấp không tương ứng với một mức Elo nào.</p>
+  <h3>Điểm và nhãn chấm nước</h3><p>Máy chấm thế cờ bằng điểm, <b>100 điểm bằng khoảng 1 Tốt</b>. Nước của bạn kém nước tốt nhất dưới 50 điểm là <b>tốt</b>, 50 đến 150 là <b>bình thường</b>, trên 150 là <b>yếu</b>.</p>
   <h3>Cài đặt</h3>
-  <div class="row"><button id="lb">Chữ trên quân: ${S.prog.labels === 'han' ? 'chữ Hán' : 'tiếng Việt'}</button><button id="ua">${S.prog.unlockAll ? 'Khóa lại theo tiến độ học' : 'Mở khóa tất cả (đã biết chơi)'}</button><button id="rs">Xóa toàn bộ tiến độ</button></div>
+  <div class="row"><button id="lb">Chữ trên quân: ${S.prog.labels === 'han' ? 'chữ Hán' : 'tiếng Việt'}</button><button id="ua">${S.prog.unlockAll ? 'Khóa lại các chương theo tiến độ' : 'Mở tất cả các chương học'}</button><button id="rs">Xóa toàn bộ tiến độ</button></div>
+  <h3>Nhật ký mở khóa</h3>${(S.prog.log || []).length ? `<table class="hist stack"><thead><tr><th>Lúc</th><th>Cấp</th><th>Cách mở</th><th>Thiết bị</th></tr></thead><tbody>${S.prog.log.map(x => `<tr><td>${esc(new Date(+x.t).toLocaleString('vi-VN'))}</td><td>${esc(x.lv)}</td><td>${{ cond: 'Đạt điều kiện', button: 'Bấm nút Mở khóa', migrate: 'Chuyển từ bản cũ' }[x.how] || esc(x.how)}</td><td>${esc(x.dev || '')}</td></tr>`).join('')}</tbody></table>` : '<p class="mute">Chưa mở cấp nào.</p>'}
+  <h3>Máy Pikafish trên thiết bị này</h3><div id="pfst">${pfStatusHTML()}</div>
+  <p>Trạng thái: <b>${{ idle: PFE.stored ? 'đã lưu trên máy này, tự bật khi bạn chơi (khoảng 2 giây)' : PFE.stored === false ? 'chưa tải về máy này' : 'đang kiểm tra…', loading: 'đang tải', ready: 'sẵn sàng', failed: 'không chạy được' }[PFE.st]}</b>${PFE.info ? ` (${PFE.info.from === 'net' ? 'vừa tải từ mạng' : 'lấy từ bộ nhớ máy'})` : ''}.</p>
+  <ul class="mute">${pf.loadNet ? `<li>Lần tải đầu: tải ${sec(pf.loadNet.net)}, khởi động ${sec(pf.loadNet.init)}${pf.loadNet.cached ? '' : ' (trình duyệt không cho cất, lần sau tải lại)'}</li>` : ''}${pf.loadCache ? `<li>Lần mở gần nhất: đọc bộ nhớ ${sec(pf.loadCache.net)}, khởi động ${sec(pf.loadCache.init)}</li>` : ''}${Object.keys(mv).sort().map(k => `<li>${esc(k)}: trung bình ${sec(mv[k][0] / mv[k][1])} mỗi nước máy (${mv[k][1]} nước)</li>`).join('')}${pf.analysis ? `<li>Phân tích ván ${pf.analysis[1]} nước: ${sec(pf.analysis[0])}</li>` : ''}</ul>
+  <div class="row"><button id="pfL">${PFE.st === 'ready' ? 'Đã sẵn sàng' : PFE.stored ? 'Bật máy Pikafish ngay' : 'Tải máy Pikafish ngay'}</button></div>
   <h3>Sao lưu tiến độ</h3><p class="mute">Tiến độ chỉ nằm trên máy này. Thỉnh thoảng bấm <b>Xuất bản sao lưu</b> và lưu tệp vào mục Tệp (Files) hoặc gửi cho chính bạn. Muốn chuyển sang máy khác, hoặc lỡ xóa ứng dụng, thì mở ứng dụng trên máy đó và bấm <b>Nạp bản sao lưu</b>.</p>
   <div class="row"><button id="ex" class="pri">Xuất bản sao lưu</button><button id="im">Nạp bản sao lưu</button><input id="imf" type="file" accept=".json,application/json,text/plain" hidden></div>
-  <p class="mute">Thiết bị này: ${esc(DEV)}${S.prog.updated ? '. Lần lưu gần nhất: ' + new Date(S.prog.updated).toLocaleString('vi-VN') : ''}.</p></div>`;
+  <p class="mute">Thiết bị này: ${esc(DEV)}${S.prog.updated ? '. Lần lưu gần nhất: ' + new Date(S.prog.updated).toLocaleString('vi-VN') : ''}.</p>
+  <h3>Giấy phép</h3><p>Máy cờ <b>Pikafish</b> (bản 2024-08-31, cùng tệp mạng NNUE đi kèm bản phát hành đó) là phần mềm tự do theo giấy phép <b>GNU GPL phiên bản 3</b>, của các tác giả Pikafish. Ứng dụng này dùng bản Pikafish được biên dịch lại thành WebAssembly chạy 1 luồng, với một bản vá nhỏ để chạy trong trình duyệt.</p>
+  <ul><li>Mã nguồn gốc: <a href="https://github.com/official-pikafish/Pikafish/tree/Pikafish-2024-08-31">github.com/official-pikafish/Pikafish (tag Pikafish-2024-08-31)</a></li><li>Bản vá và lệnh biên dịch (đi kèm ứng dụng này): <button id="srcP">Xem bản vá</button> <button id="srcB">Xem lệnh biên dịch</button><pre id="srcT" style="max-height:320px;overflow:auto;font-size:12px;white-space:pre-wrap"></pre></li><li>Toàn văn giấy phép: <a href="https://www.gnu.org/licenses/gpl-3.0.html">gnu.org/licenses/gpl-3.0.html</a></li></ul>
+  <p class="mute">Phần còn lại của ứng dụng (bài học, giao diện, bộ luật JavaScript) là phần riêng, giao tiếp với Pikafish qua giao thức UCI.</p></div>`;
   $('#ex').onclick = async () => { const r = await exportBackup(); if (r === 'download') dialog('<p>Đã tạo tệp <b>' + backupName() + '</b>. Tệp nằm trong mục Tải về (Downloads) của máy.</p>', [{ t: 'Đóng', pri: 1 }]); };
   $('#im').onclick = () => $('#imf').click();
   $('#imf').onchange = e => { const f = e.target.files && e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => importText(String(rd.result)); rd.readAsText(f); e.target.value = ''; };
   $('#lb').onclick = () => { S.prog.labels = S.prog.labels === 'han' ? 'vn' : 'han'; saveProg(); render(); };
   $('#ua').onclick = () => { S.prog.unlockAll = !S.prog.unlockAll; saveProg(); render(); };
-  $('#rs').onclick = () => dialog('<p>Xóa hết tiến độ học, cấp độ và ván đang chơi? Danh sách ván đã chơi vẫn giữ.</p>', [{ t: 'Không' }, { t: 'Xóa', pri: 1, fn: () => { const lab = S.prog.labels; S.prog = blankProg(); S.prog.labels = lab; saveProg(); G = null; persistGame(); render(); } }]);
+  const showSrc = f => fetch(f).then(r => r.text()).then(t => { $('#srcT').textContent = t; }).catch(() => { $('#srcT').textContent = 'Không đọc được tệp.'; });
+  $('#srcP').onclick = () => showSrc('pikafish-patch.txt'); $('#srcB').onclick = () => showSrc('pikafish-build.txt');
+  $('#pfL').onclick = () => { pfStart().then(() => { if (S.tab === 'help') render(); }); render(); };
+  $('#rs').onclick = () => dialog('<p>Xóa hết tiến độ học, cấp độ và ván đang chơi? Danh sách ván đã chơi vẫn giữ.</p>', [{ t: 'Không' }, { t: 'Xóa', pri: 1, fn: () => { const lab = S.prog.labels, perf = S.prog.perf; S.prog = blankProg(); S.prog.labels = lab; S.prog.perf = perf || {}; S.prog.resetAt = Date.now(); saveProg(); G = null; persistGame(); render(); } }]);
 }
 
 /* ---------------- Khởi động ---------------- */
@@ -614,7 +1021,11 @@ G = gameFromCur();
 if (G && !G.game.result) S.tab = 'play';
 render();
 if (G && !G.game.result) { fb('Đã mở lại ván đang chơi, đúng chỗ bạn dừng.', 'good'); maybeAI(); }
+if (/[?&]test\b/.test(location.search)) window.__xq = { S, X, LV, PFE, get G() { return G; }, set G(v) { G = v; }, playTap, render, checkLevels, mergeProg, lvWins, lvColor, hintAllowed, newGame, migrate, blankProg, endGame, setTab: t => { S.tab = t; render(); } };
+if (MIG0) LS.set('prog', S.prog); // không đổi mốc updated: để kho (nếu mới hơn) thắng rồi gộp
+checkLevels();
 keepStorage();
+autoFetchEngine();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 </script>

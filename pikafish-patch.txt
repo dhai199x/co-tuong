@@ -1,0 +1,115 @@
+diff -ru -x out /tmp/p24/src/main.cpp ./main.cpp
+--- /tmp/p24/src/main.cpp	2026-12-15 14:24:06.035071618 +0000
++++ ./main.cpp	2026-12-15 14:24:41.739926898 +0000
+@@ -27,6 +27,26 @@
+ 
+ using namespace Stockfish;
+ 
++#ifdef __EMSCRIPTEN__
++#include <memory>
++extern "C" void uci_command(const char* c) {
++    static std::unique_ptr<UCIEngine> uci;
++    static char a0[] = "/pikafish";
++    static std::string buf;
++    buf = c;
++    char* argv[2] = {a0, buf.data()};
++    if (!uci) {
++        Bitboards::init();
++        Position::init();
++        char* argv0[1] = {a0};
++        uci = std::make_unique<UCIEngine>(1, argv0);
++        Tune::init(uci->engine_options());
++    }
++    uci->set_cli(2, argv);
++    uci->loop();
++}
++int main() { std::cout << engine_info() << std::endl; return 0; }
++#else
+ int main(int argc, char* argv[]) {
+ 
+     std::cout << engine_info() << std::endl;
+@@ -42,3 +62,4 @@
+ 
+     return 0;
+ }
++#endif
+diff -ru -x out /tmp/p24/src/thread.cpp ./thread.cpp
+--- /tmp/p24/src/thread.cpp	2026-12-15 14:24:06.043071618 +0000
++++ ./thread.cpp	2026-12-15 14:24:41.739434194 +0000
+@@ -42,8 +42,14 @@
+                size_t                                  n,
+                OptionalThreadToNumaNodeBinder          binder) :
+     idx(n),
+-    nthreads(sharedState.options["Threads"]),
+-    stdThread(&Thread::idle_loop, this) {
++    nthreads(sharedState.options["Threads"])
++#ifndef SINGLE_THREAD
++    , stdThread(&Thread::idle_loop, this)
++#endif
++{
++#ifdef SINGLE_THREAD
++    searching = false;
++#endif
+ 
+     wait_for_search_finished();
+ 
+@@ -66,9 +72,11 @@
+ 
+     assert(!searching);
+ 
++#ifndef SINGLE_THREAD
+     exit = true;
+     start_searching();
+     stdThread.join();
++#endif
+ }
+ 
+ // Wakes up the thread that will start the search
+@@ -85,6 +93,9 @@
+ 
+ // Blocks on the condition variable until the thread has finished searching
+ void Thread::wait_for_search_finished() {
++#ifdef SINGLE_THREAD
++    return;
++#endif
+ 
+     std::unique_lock<std::mutex> lk(mutex);
+     cv.wait(lk, [&] { return !searching; });
+@@ -92,6 +103,10 @@
+ 
+ // Launching a function in the thread
+ void Thread::run_custom_job(std::function<void()> f) {
++#ifdef SINGLE_THREAD
++    f();
++    return;
++#endif
+     {
+         std::unique_lock<std::mutex> lk(mutex);
+         cv.wait(lk, [&] { return !searching; });
+diff -ru -x out /tmp/p24/src/thread.h ./thread.h
+--- /tmp/p24/src/thread.h	2026-12-15 14:24:06.043071618 +0000
++++ ./thread.h	2026-12-15 14:24:41.739573699 +0000
+@@ -99,7 +99,9 @@
+     std::condition_variable   cv;
+     size_t                    idx, nthreads;
+     bool                      exit = false, searching = true;  // Set before starting std::thread
++#ifndef SINGLE_THREAD
+     NativeThread              stdThread;
++#endif
+     NumaReplicatedAccessToken numaAccessToken;
+ };
+ 
+diff -ru -x out /tmp/p24/src/uci.h ./uci.h
+--- /tmp/p24/src/uci.h	2026-12-15 14:24:06.047071618 +0000
++++ ./uci.h	2026-12-15 14:24:41.739728509 +0000
+@@ -55,6 +55,10 @@
+ 
+    private:
+     Engine      engine;
++   public:
++    void set_cli(int c, char** v) { cli = CommandLine(c, v); }
++
++   private:
+     CommandLine cli;
+ 
+     static void print_info_string(const std::string& str);

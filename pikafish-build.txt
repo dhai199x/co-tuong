@@ -1,0 +1,12 @@
+#!/bin/sh
+# Biên dịch Pikafish 2024-08-31 (GPL-3.0) thành WebAssembly 1 luồng cho app học cờ tướng.
+# Nguồn: https://github.com/official-pikafish/Pikafish/tree/Pikafish-2024-08-31
+# Mạng NNUE: tệp pikafish.nnue trong Pikafish.2024-08-31.7z (trang Releases của repo trên)
+set -e
+git clone --depth 1 --branch Pikafish-2024-08-31 https://github.com/official-pikafish/Pikafish.git pf
+cd pf/src && patch -p0 < ../../single-thread.patch
+SRCS="benchmark.cpp bitboard.cpp evaluate.cpp main.cpp misc.cpp movegen.cpp movepick.cpp position.cpp search.cpp thread.cpp timeman.cpp tt.cpp uci.cpp ucioption.cpp tune.cpp nnue/nnue_misc.cpp nnue/features/half_ka_v2_hm.cpp nnue/network.cpp engine.cpp score.cpp memory.cpp external/zip.cpp"
+em++ -O3 -std=c++17 -DNDEBUG -DSINGLE_THREAD -msimd128 -msse -msse2 -mssse3 -msse4.1 -DUSE_SSE2 -DUSE_SSSE3 -DUSE_SSE41 $SRCS \
+  -o pikafish.js -sMODULARIZE=1 -sEXPORT_NAME=Pikafish -sENVIRONMENT=worker,node -sALLOW_MEMORY_GROWTH=1 \
+  -sINITIAL_MEMORY=134217728 -sMAXIMUM_MEMORY=2147483648 -sEXPORTED_FUNCTIONS=_main,_uci_command \
+  -sEXPORTED_RUNTIME_METHODS=ccall,cwrap,FS -sFORCE_FILESYSTEM=1 -sSTACK_SIZE=4194304
